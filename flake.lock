@@ -1817,7 +1817,7 @@
         "nixpkgs": "nixpkgs_12"
       },
       "locked": {
-        "narHash": "sha256-UXc8f31lvfvFyfxV2Crj9ehZiLuCy1LCo3l0D2qwKcY=",
+        "narHash": "sha256-KiKcvKBJSgJAXRGYDe/IMtWMuwv2+ZDJNkjjnJEUyos=",
         "path": "/Users/8amps/Wawona/wwn-mcp",
         "type": "path"
       },
@@ -1833,7 +1833,7 @@
         "wwn-toolchain": "wwn-toolchain"
       },
       "locked": {
-        "narHash": "sha256-lYCgoLYSxmDl9r73c9n2F69xin3IqWR5HgT0uJSm0fA=",
+        "narHash": "sha256-2xaacAzmX0ijWsrgK7AKviN5AWeOKYbofrmO11OijnA=",
         "path": "/Users/8amps/Wawona/wwn-phoon-rs",
         "type": "path"
       },
