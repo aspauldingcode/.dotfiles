@@ -46,8 +46,7 @@
             boot.loader.timeout = lib.mkDefault 0;
             boot.plymouth.enable = lib.mkDefault false;
 
-            # systemd in initrd is nixpkgs default; keep it explicit.
-            boot.initrd.systemd.enable = true;
+            # Scripted initrd is gone on 26.11+; systemd-initrd is the only path.
             boot.initrd.checkJournalingFS = false;
 
             # iTCO / NMI watchdog probe + redundant i915 modeset.

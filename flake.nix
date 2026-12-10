@@ -53,16 +53,17 @@
     };
 
     # WWN-MCP: stdio RAG for the Wawona org (mcp-nixos host model).
-    # Local checkout so mba picks up corpus.toml sibling paths + tip WIP.
-    wwn-mcp.url = "path:/Users/8amps/Wawona/wwn-mcp";
+    # mba locks path:/Users/8amps/Wawona/wwn-mcp; this host uses the Linux checkout.
+    wwn-mcp.url = "path:/home/alex/Wawona/wwn-mcp";
 
-    # GhidraVibe: local stdio MCP (ghidra / vibe / rag). No public URL.
-    # sliceanddice uses a stub; mba keeps ~/GhidraVibe.
-    ghidra-vibe.url = "path:/Users/8amps/GhidraVibe";
+    # GhidraVibe: local stdio MCP (ghidra / vibe / rag).
+    # mba locks path:/Users/8amps/GhidraVibe; sliceanddice uses the local stub.
+    ghidra-vibe.url = "path:/home/alex/src/ghidra-vibe-stub";
 
     # Posit Edit: primary terminal IDE — built from the local checkout and
     # installed via `modules/editor.nix` / overlay `pkgs.posit-edit`.
-    posit-edit.url = "path:/Users/8amps/PositEdit";
+    # mba locks path:/Users/8amps/PositEdit; this host follows the public repo.
+    posit-edit.url = "github:aspauldingcode/PositEdit";
 
     # Channel-update desktop notifier (NixOS + nix-darwin). Darwin support is
     # on our fork until https://github.com/erichelgeson/nixos-update-notify/pulls

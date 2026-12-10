@@ -189,8 +189,7 @@ let
     else
       null;
 
-  ghidraAnalysisEnsureFallback =
-    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-analysis-ensure";
+  ghidraAnalysisEnsureFallback = "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-analysis-ensure";
 
   ghidraMcpEnv = {
     GHIDRA_MCP_URL = "http://127.0.0.1:8089";
@@ -198,17 +197,15 @@ let
   // lib.optionalAttrs (ghidraAnalysisEnsure != null) {
     GHIDRA_VIBE_ANALYSIS_ENSURE = ghidraAnalysisEnsure;
   }
-  // lib.optionalAttrs (
-    ghidraAnalysisEnsure == null && builtins.pathExists ghidraAnalysisEnsureFallback
-  ) {
-    GHIDRA_VIBE_ANALYSIS_ENSURE = ghidraAnalysisEnsureFallback;
-  };
+  //
+    lib.optionalAttrs (ghidraAnalysisEnsure == null && builtins.pathExists ghidraAnalysisEnsureFallback)
+      {
+        GHIDRA_VIBE_ANALYSIS_ENSURE = ghidraAnalysisEnsureFallback;
+      };
 
-  ghidraVibeCursorWrapper =
-    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-mcp";
+  ghidraVibeCursorWrapper = "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-mcp";
 
-  ghidraVibeRagCursorWrapper =
-    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-rag-mcp";
+  ghidraVibeRagCursorWrapper = "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-rag-mcp";
 
   ghidraVibeMcpServer =
     if builtins.pathExists ghidraVibeCursorWrapper then

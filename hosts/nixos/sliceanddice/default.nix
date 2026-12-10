@@ -23,23 +23,6 @@
         (final: prev: {
           electron_39 = prev.electron-bin;
         })
-        # nvidia-open 610.57.04 on mainline (Linux 7.2 strncpy + GSP sync fixes).
-        (final: prev: {
-          linuxPackages_latest = prev.linuxPackages_latest.extend (
-            _self: super: {
-              nvidiaPackages = super.nvidiaPackages // {
-                open_610 = super.nvidiaPackages.mkDriver {
-                  version = "610.57.04";
-                  sha256_64bit = "sha256-suk1xmuDuwDAyFe8jg7g/VLekoa0DJzB7sKafOfrEW0=";
-                  sha256_aarch64 = "sha256-QCefrMBCmpOwuOyXv1k5Gj0iB2CYlPgnG3JToUw/j54=";
-                  openSha256 = "sha256-rQHOOOY4KL92Ww3KDwh+j4eGU7oNAH8LutZC5wmFnPo=";
-                  settingsSha256 = "sha256-ZEMo8I8Zc2Tq6RVDNYpAH+f094dUaZiBqO+5f6lIjRI=";
-                  persistencedSha256 = "sha256-aXmD2VY1RLlgAnlHhOUMWzvMyhI6JTClcFLm4imF/mA=";
-                };
-              };
-            }
-          );
-        })
       ];
       system.stateVersion = "24.11";
 
@@ -61,7 +44,8 @@
       boot.loader.systemd-boot.enable = true;
       boot.loader.systemd-boot.configurationLimit = 5;
 
-      # Mainline kernel; nvidia package comes from open_610 overlay above.
+      # Mainline kernel. 610.57.04 does not build on Linux 7.3 (dmem cgroup
+      # API); nixpkgs stable open is 620 and matches linuxPackages_latest.
       boot.kernelPackages = pkgs.linuxPackages_latest;
 
       # Hybrid graphics: Intel Tiger Lake UHD (PCI:0:2:0) + NVIDIA RTX 3050 Ti
@@ -81,7 +65,7 @@
         powerManagement.enable = true;
         powerManagement.finegrained = false;
         # dynamicBoost/nvidia-powerd fights quiet EPP/RAPL — leave default (off).
-        package = config.boot.kernelPackages.nvidiaPackages.open_610;
+        package = config.boot.kernelPackages.nvidiaPackages.stable;
         open = true;
         nvidiaSettings = true;
         prime = {
@@ -340,8 +324,10 @@
         dendritic.apps.cursor.enable = true;
         # Same Antigravity module as mba (shared VS Code settings, extensions, MCP).
         dendritic.apps.antigravity.enable = true;
-        dendritic.apps.zed.enable = true;
+        # Unstable Zed rebuilds from source and then runs its full test suite.
+        dendritic.apps.zed.enable = false;
         dendritic.apps.trae.enable = true;
+        dendritic.apps.jetbrains.enable = true;
         dendritic.apps.beeper.enable = true;
         dendritic.apps.pass.enable = true;
         dendritic.apps.pass.fingerprint = "80AB4D8EFE29CE2ABD3BD0445C04154FC8950A8B";
