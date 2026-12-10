@@ -21,6 +21,8 @@
       config = lib.mkIf cfg.enable {
         # Omit gnustep-gui: it ships a second GNUstep.conf and collides with
         # gnustep-base in home-manager's buildEnv. Lab capstone does not link GUI.
+        # Explicit .dev / .lib: HM's buildEnv only links default outputs, and
+        # Foundation.h / libgnustep-base live in those split outputs.
         home.packages = with pkgs; [
           clang
           llvm
@@ -32,6 +34,8 @@
           gnustep-make
           gnustep-libobjc
           gnustep-base
+          gnustep-base.dev
+          gnustep-base.lib
         ];
 
         home.sessionVariables = {
