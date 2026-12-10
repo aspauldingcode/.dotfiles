@@ -1,1 +1,0 @@
-/etc/nixos/.dotfiles/modules/apps/local-ai-cli/target/debug/chat: /etc/nixos/.dotfiles/modules/apps/local-ai-cli/src/bin/chat.rs /etc/nixos/.dotfiles/modules/apps/local-ai-cli/src/lib.rs /etc/nixos/.dotfiles/modules/apps/local-ai-cli/src/tui.rs

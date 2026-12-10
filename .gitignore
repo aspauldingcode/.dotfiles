@@ -3,10 +3,15 @@ result
 *.pkg
 .cache/
 modules/apps/pass-store-tray/target/
+modules/apps/dendritic-appearance/target/
+modules/apps/local-ai-cli/target/
+
 # Cursor: cli.json, rules/, plugins/, skills/ are tracked; ignore local noise only.
 .cursor/.DS_Store
 
-modules/apps/dendritic-appearance/target/
+# Local configure/build scratch (not flake config)
+/config.log
+/config-temp/
 
 # Positron local workbench state
 .posit/
