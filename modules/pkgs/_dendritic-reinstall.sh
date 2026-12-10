@@ -19,32 +19,32 @@ MIN_NIXOS_GIB=100
 
 log() { echo "dendritic-reinstall: $*"; }
 die() {
-  echo "dendritic-reinstall: ERROR: $*" >&2
-  exit 1
+	echo "dendritic-reinstall: ERROR: $*" >&2
+	exit 1
 }
 
 [[ $(id -u) -eq 0 ]] || die "run as root"
 hostname | grep -q installer || log "WARNING: expected installer hostname"
 
 if [[ $YES != "1" ]]; then
-  echo "This will DESTROY PARTLABEL=nixos (ext4→btrfs) and carve windows/wininstall/swap."
-  echo "PARTLABEL=nixinstall (this root + vault) is preserved."
-  read -r -p "Type reinstall to continue: " ans
-  [[ $ans == "reinstall" ]] || die "aborted"
+	echo "This will DESTROY PARTLABEL=nixos (ext4→btrfs) and carve windows/wininstall/swap."
+	echo "PARTLABEL=nixinstall (this root + vault) is preserved."
+	read -r -p "Type reinstall to continue: " ans
+	[[ $ans == "reinstall" ]] || die "aborted"
 fi
 
 if [[ -d /vault/ssh ]]; then
-  export DENDRITIC_VAULT_MNT=/
+	export DENDRITIC_VAULT_MNT=/
 elif [[ -d /mnt/nixinstall/vault/ssh ]]; then
-  export DENDRITIC_VAULT_MNT=/mnt/nixinstall
+	export DENDRITIC_VAULT_MNT=/mnt/nixinstall
 else
-  die "vault missing — boot main OS and run dendritic-vault-sync first"
+	die "vault missing — boot main OS and run dendritic-vault-sync first"
 fi
 
 if command -v dendritic-vault-sync >/dev/null; then
-  dendritic-vault-sync check || die "vault check failed"
+	dendritic-vault-sync check || die "vault check failed"
 else
-  die "dendritic-vault-sync missing from PATH"
+	die "dendritic-vault-sync missing from PATH"
 fi
 
 [[ -e $FLAKE/flake.nix ]] || die "flake not found at $FLAKE"
@@ -88,14 +88,14 @@ swapoff -a 2>/dev/null || true
 log "repartition: shrink nixos, add windows/wininstall/swap (preserve nixinstall)"
 sgdisk -d 2 "$DISK" || true
 for n in 4 5 6 7 8 9; do
-  sgdisk -d "$n" "$DISK" 2>/dev/null || true
+	sgdisk -d "$n" "$DISK" 2>/dev/null || true
 done
 sgdisk \
-  -n "2:$nixos_start:$((nixos_end - 1))" -c 2:nixos -t 2:8300 \
-  -n "4:$win_start:$((wini_start - 1))" -c 4:windows -t 4:0700 \
-  -n "5:$wini_start:$((swap_start - 1))" -c 5:wininstall -t 5:0700 \
-  -n "6:$swap_start:$((nixinstall_start - 1))" -c 6:swap -t 6:8200 \
-  "$DISK"
+	-n "2:$nixos_start:$((nixos_end - 1))" -c 2:nixos -t 2:8300 \
+	-n "4:$win_start:$((wini_start - 1))" -c 4:windows -t 4:0700 \
+	-n "5:$wini_start:$((swap_start - 1))" -c 5:wininstall -t 5:0700 \
+	-n "6:$swap_start:$((nixinstall_start - 1))" -c 6:swap -t 6:8200 \
+	"$DISK"
 
 partprobe "$DISK" 2>/dev/null || partx -u "$DISK" 2>/dev/null || true
 udevadm settle || true
@@ -138,22 +138,22 @@ export NIX_BUILD_CORES="${NIX_BUILD_CORES:-2}"
 # Temporary swap on btrfs (nodatacow) so flake eval/builds survive 16G RAM.
 build_swap="$DISK_ROOT/build-swap"
 if [[ ! -f $build_swap ]]; then
-  log "creating 16G nodatacow build-swap on target"
-  truncate -s 0 "$build_swap"
-  chattr +C "$build_swap" 2>/dev/null || true
-  fallocate -l 16G "$build_swap"
-  chmod 600 "$build_swap"
-  mkswap "$build_swap"
+	log "creating 16G nodatacow build-swap on target"
+	truncate -s 0 "$build_swap"
+	chattr +C "$build_swap" 2>/dev/null || true
+	fallocate -l 16G "$build_swap"
+	chmod 600 "$build_swap"
+	mkswap "$build_swap"
 fi
 swapon "$build_swap" 2>/dev/null || true
 swapon /dev/disk/by-partlabel/swap 2>/dev/null || true
 
 log "nix build $FLAKE#$TARGET_ATTR → store=$DISK_ROOT (max-jobs=1 cores=$NIX_BUILD_CORES)"
 top="$(nix build --store "$DISK_ROOT" --no-link --print-out-paths \
-  --max-jobs 1 \
-  --cores "$NIX_BUILD_CORES" \
-  --option builders-use-substitutes true \
-  "$FLAKE#nixosConfigurations.${TARGET_ATTR}.config.system.build.toplevel")"
+	--max-jobs 1 \
+	--cores "$NIX_BUILD_CORES" \
+	--option builders-use-substitutes true \
+	"$FLAKE#nixosConfigurations.${TARGET_ATTR}.config.system.build.toplevel")"
 log "toplevel=$top"
 
 log "nixos-install --system (liveExt4Compat must be false in flake)"
