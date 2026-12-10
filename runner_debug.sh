@@ -3,11 +3,11 @@ set -eou pipefail
 
 PATH=$PATH:/nix/store/nixxlz2dfdwmy6r8da5sas4nrnj7sq3z-coreutils-9.10/bin:/nix/store/3bc6aq2x9iljanglimd651hvz2g0kfr9-e2fsprogs-1.47.3-bin/bin
 if [ ! -e '/Users/8amps/.local/share/microvm/dendritic-vm.img' ]; then
-  touch '/Users/8amps/.local/share/microvm/dendritic-vm.img'
-  # Mark NOCOW
-  chattr +C '/Users/8amps/.local/share/microvm/dendritic-vm.img' || true
-  truncate -s 10240M '/Users/8amps/.local/share/microvm/dendritic-vm.img'
-  mkfs.ext4 '/Users/8amps/.local/share/microvm/dendritic-vm.img'
+	touch '/Users/8amps/.local/share/microvm/dendritic-vm.img'
+	# Mark NOCOW
+	chattr +C '/Users/8amps/.local/share/microvm/dendritic-vm.img' || true
+	truncate -s 10240M '/Users/8amps/.local/share/microvm/dendritic-vm.img'
+	mkfs.ext4 '/Users/8amps/.local/share/microvm/dendritic-vm.img'
 fi
 
 # Open macvtap interface file descriptors
