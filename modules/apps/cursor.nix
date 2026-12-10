@@ -17,7 +17,7 @@
       sharedExtensions = config.programs.vscode.profiles.default.extensions;
 
       disableAttributionScript = pkgs.writeText "cursor-disable-attribution.py" (
-        builtins.readFile ../../scripts/cursor-disable-attribution.py
+        builtins.readFile ../pkgs/scripts/cursor-disable-attribution.py
       );
 
       # Always-apply agent rule: never inject Cursor credit trailers.
@@ -58,7 +58,7 @@
           # extension .so files still resolve via programs.nix-ld.
           pkgs.code-cursor
         ]
-        ++ lib.optionals pkgs.stdenv.isLinux [
+        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
           # nixpkgs only installs the native 1024² PNG into hicolor, but
           # hicolor's index.theme has no 1024x1024/apps entry — fuzzel (and
           # other themed launchers) skip it. Ship standard Application sizes.
@@ -79,21 +79,24 @@
             # Always-on: never Co-authored-by / Made-with Cursor in commits/PRs.
             ".cursor/rules/no-cursor-attribution.mdc".source = noAttributionRule;
             # Global CLI attribution off (project override: repo `.cursor/cli.json`).
-            ".cursor/cli-config.json".text = builtins.toJSON {
-              version = 1;
-              attribution = {
-                attributeCommitsToAgent = false;
-                attributePRsToAgent = false;
+            ".cursor/cli-config.json" = {
+              force = true;
+              text = builtins.toJSON {
+                version = 1;
+                attribution = {
+                  attributeCommitsToAgent = false;
+                  attributePRsToAgent = false;
+                };
               };
             };
           }
-          // lib.optionalAttrs pkgs.stdenv.isDarwin {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             "Library/Application Support/Cursor/User/settings.json" = {
               force = true;
               text = builtins.toJSON sharedSettings;
             };
           }
-          // lib.optionalAttrs pkgs.stdenv.isLinux {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             # On Linux, Cursor reads user settings from the XDG config dir
             # (~/.config/Cursor/User), NOT ~/.cursor/User. Writing only the
             # latter left the real settings file (with the Stylix colorTheme)

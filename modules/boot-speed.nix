@@ -92,20 +92,6 @@
           (lib.mkIf (config.dendritic.apps.niri.enable or false) {
             dendritic.apps.niri.autologinUser = lib.mkDefault autologinUser;
           })
-
-          (lib.mkIf (config.services.ollama.enable or false) {
-            systemd.services.ollama = {
-              wantedBy = lib.mkForce [ "graphical.target" ];
-              after = lib.mkForce [ "graphical.target" ];
-            };
-          })
-
-          (lib.mkIf (config.dendritic.local-ai.llamaCpp.enable or false) {
-            systemd.services.dendritic-llama-cpp = {
-              wantedBy = lib.mkForce [ "graphical.target" ];
-              after = lib.mkForce [ "graphical.target" ];
-            };
-          })
         ]
       );
     };

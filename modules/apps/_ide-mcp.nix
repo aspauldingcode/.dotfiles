@@ -67,7 +67,7 @@ let
         pkgs.coreutils
         pkgs.git
       ]
-      ++ lib.optionals pkgs.stdenv.isDarwin [
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
         pkgs.android-tools
       ]
     )
@@ -81,13 +81,13 @@ let
         pkgs.coreutils
         pkgs.git
       ]
-      ++ lib.optionals (!pkgs.stdenv.isDarwin) [ pkgs.lldb ]
+      ++ lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [ pkgs.lldb ]
     )
     + ":/usr/bin:/bin:/usr/sbin:/sbin";
 
   # macOS-only Xcode MCP wrappers (xctrace / xcodebuild). Not built on Linux.
   xcodebuildMcpPkg =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       pkgs.writeShellScriptBin "xcodebuild-mcp" ''
         export PATH="${mcpPath}"
         export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
@@ -98,7 +98,7 @@ let
       null;
 
   instrumentsMcpPkg =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       pkgs.writeShellScriptBin "instruments-mcp" ''
         export PATH="${mcpPath}"
         export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
@@ -162,7 +162,7 @@ let
     env = {
       PATH = mcpPath;
     }
-    // lib.optionalAttrs pkgs.stdenv.isDarwin {
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer";
     };
   };
@@ -177,7 +177,7 @@ let
       WAWONA_ROOT = "${home}/Wawona/Wawona";
       SSH_ASKPASS_REQUIRE = "never";
     }
-    // lib.optionalAttrs pkgs.stdenv.isDarwin {
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer";
     };
   };
@@ -189,15 +189,35 @@ let
     else
       null;
 
+  ghidraAnalysisEnsureFallback =
+    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-analysis-ensure";
+
   ghidraMcpEnv = {
     GHIDRA_MCP_URL = "http://127.0.0.1:8089";
   }
   // lib.optionalAttrs (ghidraAnalysisEnsure != null) {
     GHIDRA_VIBE_ANALYSIS_ENSURE = ghidraAnalysisEnsure;
+  }
+  // lib.optionalAttrs (
+    ghidraAnalysisEnsure == null && builtins.pathExists ghidraAnalysisEnsureFallback
+  ) {
+    GHIDRA_VIBE_ANALYSIS_ENSURE = ghidraAnalysisEnsureFallback;
   };
 
+  ghidraVibeCursorWrapper =
+    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-mcp";
+
+  ghidraVibeRagCursorWrapper =
+    "${config.home.homeDirectory}/GhidraVibe/scripts/ghidra-vibe-cursor-rag-mcp";
+
   ghidraVibeMcpServer =
-    if ghidraVibeMcpPkg != null then
+    if builtins.pathExists ghidraVibeCursorWrapper then
+      {
+        command = ghidraVibeCursorWrapper;
+        args = [ ];
+        env = ghidraMcpEnv;
+      }
+    else if ghidraVibeMcpPkg != null then
       {
         command = "${ghidraVibeMcpPkg}/bin/ghidra-vibe-mcp";
         args = [ ];
@@ -217,7 +237,12 @@ let
       };
 
   ghidraVibeRagMcpServer =
-    if ghidraVibeMcpPkg != null then
+    if builtins.pathExists ghidraVibeRagCursorWrapper then
+      {
+        command = ghidraVibeRagCursorWrapper;
+        args = [ ];
+      }
+    else if ghidraVibeMcpPkg != null then
       {
         command = "${ghidraVibeMcpPkg}/bin/ghidra-vibe-rag-mcp";
         args = [ ];
@@ -234,7 +259,7 @@ let
         ];
       };
 
-  xcodebuildMcpServer = lib.optionalAttrs pkgs.stdenv.isDarwin {
+  xcodebuildMcpServer = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     xcodebuild = {
       command = lib.getExe xcodebuildMcpPkg;
       args = [ ];
@@ -242,11 +267,26 @@ let
     };
   };
 
-  instrumentsMcpServer = lib.optionalAttrs (pkgs.stdenv.isDarwin && cfg.instruments.enable) {
-    instruments = {
-      command = lib.getExe instrumentsMcpPkg;
+  instrumentsMcpServer =
+    lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin && cfg.instruments.enable)
+      {
+        instruments = {
+          command = lib.getExe instrumentsMcpPkg;
+          args = [ ];
+          env = xcodeMcpEnv;
+        };
+      };
+
+  # Symposium Cargo MCP (crate docs / cargo tools from Cargo.toml deps).
+  # Binary comes from `cargo install symposium-cargo` (not nixpkgs yet).
+  symposiumCargoBin = "${home}/.cargo/bin/symposium-cargo";
+  symposiumMcpServer = lib.optionalAttrs (builtins.pathExists symposiumCargoBin) {
+    symposium = {
+      command = symposiumCargoBin;
       args = [ ];
-      env = xcodeMcpEnv;
+      env = {
+        PATH = "${home}/.cargo/bin:${mcpPath}";
+      };
     };
   };
 
@@ -262,6 +302,7 @@ let
   heavyMcpServers =
     leanMcpServers
     // instrumentsMcpServer
+    // symposiumMcpServer
     // lib.optionalAttrs cfg.lldb.enable { lldb = lldbMcpServer; }
     // lib.optionalAttrs cfg.agentDevice.enable { agent-device = agentDeviceMcpServer; }
     // lib.optionalAttrs cfg.ghidra.enable {
@@ -275,6 +316,7 @@ let
   wawonaMcpServers =
     leanMcpServers
     // instrumentsMcpServer
+    // symposiumMcpServer
     // lib.optionalAttrs cfg.lldb.enable { lldb = lldbMcpServer; };
 
   userMcpServers = heavyMcpServers;
@@ -370,16 +412,14 @@ in
 
   config = lib.mkIf ideMcpEnabled {
     # Shared Cursor and Antigravity defaults.
-    dendritic.ide.mcp.ghidra.enable = lib.mkDefault pkgs.stdenv.isDarwin;
-    dendritic.ide.mcp.lldb.enable = lib.mkDefault pkgs.stdenv.isDarwin;
-    dendritic.ide.mcp.instruments.enable = lib.mkDefault pkgs.stdenv.isDarwin;
-    dendritic.ide.mcp.agentDevice.enable = lib.mkDefault (
-      pkgs.stdenv.isDarwin && (config.dendritic.mobile.enable or false)
-    );
+    dendritic.ide.mcp.ghidra.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
+    dendritic.ide.mcp.lldb.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
+    dendritic.ide.mcp.instruments.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
+    dendritic.ide.mcp.agentDevice.enable = lib.mkDefault false;
 
     home.packages =
-      lib.optionals pkgs.stdenv.isDarwin [ xcodebuildMcpPkg ]
-      ++ lib.optionals (pkgs.stdenv.isDarwin && cfg.instruments.enable) [ instrumentsMcpPkg ]
+      lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ xcodebuildMcpPkg ]
+      ++ lib.optionals (pkgs.stdenv.hostPlatform.isDarwin && cfg.instruments.enable) [ instrumentsMcpPkg ]
       ++ lib.optionals cfg.lldb.enable [ lldbMcpPkg ]
       ++ lib.optionals cfg.agentDevice.enable [
         agentDevicePkg

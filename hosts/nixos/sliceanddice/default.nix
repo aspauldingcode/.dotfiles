@@ -13,6 +13,7 @@
 
     inputs.determinate-nix.nixosModules.default
     inputs.macos-kvm.nixosModules.default
+    inputs.nixos-update-notify.nixosModules.default
 
     {
       nixpkgs.hostPlatform = "x86_64-linux";
@@ -170,30 +171,19 @@
       # After dendritic-reinstall (btrfs). Keep true only while still on live ext4.
       dendritic.disk.liveExt4Compat = false;
 
-      # Stylix polarity + scheme from theme-selection.nix. Specialisations
-      # `light` / `dark` (den-aspects/styling.nix) keep darkmode/lightmode
-      # on the matching store packages; runtime wallpaper follows the pole.
-      dendritic.theme.variant = lib.mkDefault "dark";
-      dendritic.wallpaper.enable = true;
-
-      # Immutable account + gtk auth avatar (assets/profile_square.jpg).
-      dendritic.profilePhoto.enable = true;
-
       # Privileged helper (Unix socket) — same binary as Darwin launchd helper.
       dendritic.helper.enable = true;
 
-      # WireGuard overlay ↔ mba (pass/SecretSpec keys; see docs/wireguard.md).
-      dendritic.wireguard.enable = true;
+      # Community notifier (systemd user timer): channel tip vs running revision.
+      services.nixos-update-notify = {
+        enable = true;
+        channel = "nixos-26.11";
+      };
 
-      # Shared NixOS + Windows local login from private pass (LOGIN_PASSWORD).
+      # Local login from private pass (LOGIN_PASSWORD).
       dendritic.identity.enable = true;
       dendritic.identity.username = "alex";
       dendritic.identity.passwordFile = "/home/alex/.config/dendritic/identity/login.password";
-
-      # Windows dual-boot retired. NTFS windows/wininstall partitions stay
-      # until a later disko/reinstall grow of nixos. finalize must not run
-      # (it re-pinned leftover Linux Boot Manager every boot of gen 108).
-      dendritic.windows.enable = false;
 
       # No X server. videoDrivers still selects the NVIDIA DRM/KMS module for
       # PRIME offload under niri. xkb is the keymap niri reads, not an X session.
@@ -211,8 +201,6 @@
       #   build against Linux 7.2. Re-enable after EVDI ≥1.15.0 lands in lock.
       # - Native external video: HDMI (i915 HDMI-A-1). Preload gud for any
       #   real GUD-protocol panel; it will not bind the AlgolTek billboard.
-      dendritic.apps.instantview.linux.enable = false;
-
       console.keyMap = "us";
       services.xserver.xkb = {
         layout = "us";
@@ -293,7 +281,6 @@
       environment.systemPackages = with pkgs; [
         vesktop
         git
-        android-tools
         waypipe
         # KDE Dolphin (Qt/Wayland) — graphical file manager for niri.
         kdePackages.dolphin
@@ -329,9 +316,7 @@
       # Plasma rewrites ~/.gtkrc-2.0 as a plain file; allow replacing stale hm-bak backups.
       home-manager.backupCommand = "rm -f -- \"$2\" && mv -- \"$1\" \"$2\"";
       home-manager.sharedModules = [
-        {
-          dendritic.theme.variant = lib.mkDefault config.dendritic.theme.variant;
-        }
+        { }
       ];
       home-manager.extraSpecialArgs = { inherit inputs; };
       home-manager.users.alex = {
@@ -361,21 +346,16 @@
         dendritic.apps.pass.enable = true;
         dendritic.apps.pass.fingerprint = "80AB4D8EFE29CE2ABD3BD0445C04154FC8950A8B";
         dendritic.wifi.enable = true;
-        dendritic.eduroam.enable = true;
         dendritic.ssh.enable = true;
         # Host already defines programs.ssh Host blocks below.
         dendritic.ssh.manageClientConfig = false;
-        dendritic.fleet.enable = true;
-        dendritic.fleet.hostId = "sliceanddice";
-        dendritic.fleet.dotfilesRoot = "/etc/nixos/.dotfiles";
-        # Always-on nix-android converge (shared with mba; phone lease).
-        dendritic.androidConverge.enable = true;
         dendritic.python.enable = true;
-        dendritic.wallpaper.enable = true;
-        dendritic.profilePhoto.enable = true;
         dendritic.helper.enable = true;
-        dendritic.wireguard.enable = true;
-        dendritic.wireguard.peerId = "sliceanddice";
+        dendritic.autoApply.enable = true;
+        dendritic.autoApply.host = "sliceanddice";
+        dendritic.autoApply.flakeRoot = "/etc/nixos/.dotfiles";
+        dendritic.updateNotify.enable = true;
+        dendritic.updateNotify.channel = "nixos-26.11";
 
         # niri user config: terminal → ghostty, launcher → fuzzel.
         dendritic.apps.niri.enable = true;

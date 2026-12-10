@@ -2,16 +2,11 @@
   description = "Dendritic Nix Flake with flake-parts";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     treefmt-nix.url = "github:numtide/treefmt-nix";
     firefox-darwin.url = "github:bandithedoge/nixpkgs-firefox-darwin";
-
-    nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
@@ -19,19 +14,12 @@
     };
 
     nix-darwin = {
-      url = "github:LnL7/nix-darwin/nix-darwin-26.05";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
-    };
-
-    # Master-only: programs.mas (PR #1668). Keep main nix-darwin on 26.05;
-    # import just modules/programs/mas.nix from this input.
-    nix-darwin-unstable = {
-      url = "github:nix-darwin/nix-darwin/master";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs-darwin";
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -47,35 +35,12 @@
 
     determinate-nix.url = "github:DeterminateSystems/determinate";
 
-    stylix.url = "github:danth/stylix/release-26.05";
-
     spicetify-nix = {
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
-    # Asahi Linux out-of-tree kernel + firmware (not yet fully upstream).
-    # Host mba-asahi imports apple-silicon-support → boot.kernelPackages = linux-asahi.
-    apple-silicon = {
-      url = "github:tpwrules/nixos-apple-silicon";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    microvm = {
-      url = "github:astro/microvm.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Declarative Android device state over adb (no root / no Nix on phone).
-    # Keep nix-android's own nixpkgs — it needs androidenv/aapt2 from unstable.
-    # First-class targets are stock Pixel + GrapheneOS; LineageOS/OEM is best-effort.
-    nix-android.url = "github:devindudeman/nix-android";
-
-    # ── Spike: aspect-oriented dendritic framework ───────────────────────
-    # Scoped experiment: convert `modules/styling.nix` to a `den.aspects.*`
-    # definition using den's built-in `os` custom class to collapse the
-    # NixOS+Darwin Stylix duplication. Rest of the repo stays on vanilla
-    # flake-parts dendritic.
+    # Host topology (den.hosts / den.aspects). Features stay classic dendritic.
     den.url = "github:denful/den";
 
     plugin-playground = {
@@ -95,18 +60,9 @@
     # sliceanddice uses a stub; mba keeps ~/GhidraVibe.
     ghidra-vibe.url = "path:/Users/8amps/GhidraVibe";
 
-    # WallpaperKit (Tahoe allDisplays + Your Photos catalog). Local checkout
-    # so mba picks up the C ABI dylib without waiting on a GitHub fetch.
-    # Linux only needs the input to exist (overlay is Darwin-only).
-    macos-wallpaper-daemon-rse = {
-      url = "path:/Users/8amps/src/macos-wallpaper-daemon-rse";
-      flake = false;
-    };
-
-    # Clean-room Rust `phoon` CLI (ASCII moon phase). Own nixpkgs +
-    # wwn-toolchain — do not follow 26.05; the recipe targets the
-    # toolchain's rust-overlay / SDK floor.
-    wwn-phoon-rs.url = "github:Wawona/wwn-phoon-rs";
+    # Posit Edit: primary terminal IDE — built from the local checkout and
+    # installed via `modules/editor.nix` / overlay `pkgs.posit-edit`.
+    posit-edit.url = "path:/Users/8amps/PositEdit";
 
     # Channel-update desktop notifier (NixOS + nix-darwin). Darwin support is
     # on our fork until https://github.com/erichelgeson/nixos-update-notify/pulls
@@ -116,8 +72,7 @@
       inputs.nixpkgs.follows = "nixpkgs-darwin";
     };
 
-    # macOS 26 guest on KVM with Reims vGPU. Its own nixpkgs pin: the QEMU
-    # build depends on that stdenv, and the binaries carry their libraries.
+    # macOS 26 guest on KVM with Reims vGPU (sliceanddice only).
     macos-kvm.url = "github:aspauldingcode/macOS-kvm-nix";
 
   };
@@ -157,7 +112,6 @@
             # prettier's YAML output), so any formatter touching
             # `secrets/**` would break the next build after a secret edit.
             settings.global.excludes = [
-              "subrepos/microvm.nix/**"
               "*.lock"
               "result"
               "secrets/**"
@@ -171,8 +125,6 @@
               "flake_*.json"
               ".cursor/plugins/**"
               ".cursor/skills/**"
-              # Vendored TintedBrowse LUT TS — keep 1:1 with upstream style.
-              "modules/apps/tinted-inject/src/**"
             ];
             programs = {
               nixfmt.enable = true; # *.nix
@@ -203,69 +155,8 @@
             ];
           };
 
-          # Same Rust CLI on mba + sliceanddice: `nix run .#ai-local` / `nix run`
           packages.dendritic = pkgs.callPackage ./crates/dendritic/_package.nix { };
-          packages.dendritic-local-ai = pkgs.callPackage ./modules/apps/local-ai-cli/_package.nix { };
-          packages.default = config.packages.dendritic-local-ai;
-          apps.default = {
-            type = "app";
-            program = "${config.packages.dendritic-local-ai}/bin/chat";
-          };
-          apps.chat = {
-            type = "app";
-            program = "${config.packages.dendritic-local-ai}/bin/chat";
-          };
-          apps.ai-local = {
-            type = "app";
-            program = "${config.packages.dendritic-local-ai}/bin/ai-local";
-          };
-          # Back-compat alias
-          apps.ai-chat-local = {
-            type = "app";
-            program = "${config.packages.dendritic-local-ai}/bin/chat";
-          };
-          apps.local-ai-bench = {
-            type = "app";
-            program =
-              let
-                script = pkgs.writeShellApplication {
-                  name = "local-ai-bench";
-                  runtimeInputs = with pkgs; [
-                    python3
-                    coreutils
-                  ];
-                  text = ''
-                    set -euo pipefail
-                    root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-                    matrix="''${1:-}"
-                    if [[ -z "$matrix" ]]; then
-                      host="$(hostname -s 2>/dev/null || hostname || echo unknown)"
-                      case "$host" in
-                        mba*) matrix="$root/scripts/local-ai-bench/matrices/mba.yaml" ;;
-                        sliceanddice*) matrix="$root/scripts/local-ai-bench/matrices/sliceanddice.yaml" ;;
-                        *)
-                          echo "usage: nix run .#local-ai-bench -- <matrix.yaml>" >&2
-                          exit 2
-                          ;;
-                      esac
-                      shift || true
-                    else
-                      shift
-                    fi
-                    out_host="$(basename "$(dirname "$matrix")" 2>/dev/null || true)"
-                    # matrix path …/matrices/<host>.yaml → results/<host>/
-                    base="$(basename "$matrix" .yaml)"
-                    mkdir -p "$root/scripts/local-ai-bench/results/$base"
-                    exec python3 "$root/scripts/local-ai-bench/bench.py" \
-                      --matrix "$matrix" \
-                      --out "$root/scripts/local-ai-bench/results/$base/raw.json" \
-                      "$@"
-                  '';
-                };
-              in
-              "${script}/bin/local-ai-bench";
-          };
-
+          packages.default = config.packages.dendritic;
           apps.install = {
             type = "app";
             program =
@@ -381,7 +272,7 @@
                   text = ''
                     set -euo pipefail
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-                    exec bash ${./scripts/secrets-bootstrap.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/secrets-bootstrap.sh} "$@"
                   '';
                 };
               in
@@ -408,7 +299,7 @@
                     set -euo pipefail
                     # Live checkout (writable); never bake flake source via toString (strips context).
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-                    exec bash ${./scripts/ssh-enroll.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/ssh-enroll.sh} "$@"
                   '';
                 };
               in
@@ -435,7 +326,7 @@
                     set -euo pipefail
                     # Live checkout (writable); never bake flake source via toString (strips context).
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-                    exec bash ${./scripts/ssh-rotate.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/ssh-rotate.sh} "$@"
                   '';
                 };
               in
@@ -461,7 +352,7 @@
                   text = ''
                     set -euo pipefail
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/pass-genesis.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-genesis.sh} "$@"
                   '';
                 };
               in
@@ -489,7 +380,7 @@
                   text = ''
                     set -euo pipefail
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/pass-rotate-gpg.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-rotate-gpg.sh} "$@"
                   '';
                 };
               in
@@ -515,7 +406,7 @@
                   text = ''
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
-                    exec bash ${./scripts/github-app-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/github-app-mint-token.sh} "$@"
                   '';
                 };
                 gcloudMint = pkgs.writeShellApplication {
@@ -534,8 +425,8 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    export OAUTH_SERVER_PY=${./scripts/gcloud-oauth-server.py}
-                    exec bash ${./scripts/gcloud-mint-token.sh} "$@"
+                    export OAUTH_SERVER_PY=${./modules/pkgs/scripts/gcloud-oauth-server.py}
+                    exec bash ${./modules/pkgs/scripts/gcloud-mint-token.sh} "$@"
                   '';
                 };
                 vercelMint = pkgs.writeShellApplication {
@@ -554,7 +445,7 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/vercel-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/vercel-mint-token.sh} "$@"
                   '';
                 };
                 fhMint = pkgs.writeShellApplication {
@@ -571,7 +462,7 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export FLAKEHUB_ORG="''${FLAKEHUB_ORG:-aspauldingcode}"
-                    exec bash ${./scripts/flakehub-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/flakehub-mint-token.sh} "$@"
                   '';
                 };
                 script = pkgs.writeShellApplication {
@@ -597,8 +488,8 @@
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export FLAKEHUB_ORG="''${FLAKEHUB_ORG:-aspauldingcode}"
-                    export OAUTH_SERVER_PY=${./scripts/gcloud-oauth-server.py}
-                    exec bash ${./scripts/pass-rotate-cli-auth.sh} "$@"
+                    export OAUTH_SERVER_PY=${./modules/pkgs/scripts/gcloud-oauth-server.py}
+                    exec bash ${./modules/pkgs/scripts/pass-rotate-cli-auth.sh} "$@"
                   '';
                 };
               in
@@ -623,7 +514,7 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export FLAKEHUB_ORG="''${FLAKEHUB_ORG:-aspauldingcode}"
-                    exec bash ${./scripts/flakehub-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/flakehub-mint-token.sh} "$@"
                   '';
                 };
                 script = pkgs.writeShellApplication {
@@ -643,7 +534,7 @@
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export FLAKEHUB_ORG="''${FLAKEHUB_ORG:-aspauldingcode}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/pass-flakehub-bootstrap.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-flakehub-bootstrap.sh} "$@"
                   '';
                 };
               in
@@ -668,7 +559,7 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export WIFI_NETWORKS_JSON=${./home/wifi-networks.json}
-                    exec bash ${./scripts/pass-wifi-bootstrap.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-wifi-bootstrap.sh} "$@"
                   '';
                 };
               in
@@ -695,8 +586,8 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    export OAUTH_SERVER_PY=${./scripts/gcloud-oauth-server.py}
-                    exec bash ${./scripts/gcloud-mint-token.sh} "$@"
+                    export OAUTH_SERVER_PY=${./modules/pkgs/scripts/gcloud-oauth-server.py}
+                    exec bash ${./modules/pkgs/scripts/gcloud-mint-token.sh} "$@"
                   '';
                 };
                 script = pkgs.writeShellApplication {
@@ -715,8 +606,8 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    export OAUTH_SERVER_PY=${./scripts/gcloud-oauth-server.py}
-                    exec bash ${./scripts/pass-gcloud-bootstrap.sh} "$@"
+                    export OAUTH_SERVER_PY=${./modules/pkgs/scripts/gcloud-oauth-server.py}
+                    exec bash ${./modules/pkgs/scripts/pass-gcloud-bootstrap.sh} "$@"
                   '';
                 };
               in
@@ -743,7 +634,7 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/vercel-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/vercel-mint-token.sh} "$@"
                   '';
                 };
                 script = pkgs.writeShellApplication {
@@ -762,62 +653,11 @@
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/pass-vercel-bootstrap.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-vercel-bootstrap.sh} "$@"
                   '';
                 };
               in
               "${script}/bin/pass-vercel-bootstrap";
-          };
-
-          apps.pass-wg-bootstrap = {
-            type = "app";
-            program =
-              let
-                script = pkgs.writeShellApplication {
-                  name = "pass-wg-bootstrap";
-                  runtimeInputs = with pkgs; [
-                    coreutils
-                    wireguard-tools
-                    python3
-                    git
-                    (pass.withExtensions (exts: [ exts.pass-otp ]))
-                    bash
-                  ];
-                  text = ''
-                    set -euo pipefail
-                    export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
-                    export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    export WG_PEERS_JSON="''${DOTFILES_ROOT}/home/wireguard-peers.json"
-                    exec bash ${./scripts/pass-wg-bootstrap.sh} "$@"
-                  '';
-                };
-              in
-              "${script}/bin/pass-wg-bootstrap";
-          };
-
-          apps.pass-wg-set-home = {
-            type = "app";
-            program =
-              let
-                script = pkgs.writeShellApplication {
-                  name = "pass-wg-set-home";
-                  runtimeInputs = with pkgs; [
-                    coreutils
-                    python3
-                    git
-                    (pass.withExtensions (exts: [ exts.pass-otp ]))
-                    bash
-                  ];
-                  text = ''
-                    set -euo pipefail
-                    export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
-                    export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    export WG_PEERS_JSON="''${DOTFILES_ROOT}/home/wireguard-peers.json"
-                    exec bash ${./scripts/pass-wg-set-home.sh} "$@"
-                  '';
-                };
-              in
-              "${script}/bin/pass-wg-set-home";
           };
 
           apps.pass-github-app-bootstrap = {
@@ -839,7 +679,7 @@
                   text = ''
                     set -euo pipefail
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
-                    exec bash ${./scripts/github-app-mint-token.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/github-app-mint-token.sh} "$@"
                   '';
                 };
                 script = pkgs.writeShellApplication {
@@ -859,8 +699,8 @@
                     export PASSWORD_STORE_DIR="''${PASSWORD_STORE_DIR:-$HOME/.password-store}"
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
                     export MANIFEST_PATH=${./home/github-app-manifest.json}
-                    export SERVER_PY=${./scripts/github-app-manifest-server.py}
-                    exec bash ${./scripts/pass-github-app-bootstrap.sh} "$@"
+                    export SERVER_PY=${./modules/pkgs/scripts/github-app-manifest-server.py}
+                    exec bash ${./modules/pkgs/scripts/pass-github-app-bootstrap.sh} "$@"
                   '';
                 };
               in
@@ -890,7 +730,7 @@
                   text = ''
                     set -euo pipefail
                     export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel)}"
-                    exec bash ${./scripts/pass-provision.sh} "$@"
+                    exec bash ${./modules/pkgs/scripts/pass-provision.sh} "$@"
                   '';
                 };
               in

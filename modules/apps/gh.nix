@@ -40,7 +40,7 @@
         text = ''
           set -euo pipefail
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
-          exec bash ${../../scripts/github-app-mint-token.sh} "$@"
+          exec bash ${../pkgs/scripts/github-app-mint-token.sh} "$@"
         '';
       };
       bootstrapBin = pkgs.writeShellApplication {
@@ -61,8 +61,8 @@
           # Live checkout (writable); never bake flake source via toString (strips context).
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
           export MANIFEST_PATH=${../../home/github-app-manifest.json}
-          export SERVER_PY=${../../scripts/github-app-manifest-server.py}
-          exec bash ${../../scripts/pass-github-app-bootstrap.sh} "$@"
+          export SERVER_PY=${../pkgs/scripts/github-app-manifest-server.py}
+          exec bash ${../pkgs/scripts/pass-github-app-bootstrap.sh} "$@"
         '';
       };
       gh = pkgs.writeShellScriptBin "gh" ''

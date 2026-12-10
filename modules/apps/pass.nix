@@ -46,7 +46,7 @@
           wrapper = pkgs.writeShellScript "dendritic-pinentry-wrap" ''
             export DENDRITIC_GPG_PASSPHRASE_FILE=${lib.escapeShellArg passPath}
             export DENDRITIC_GPG_PASSPHRASE_PREVIOUS_FILE=${lib.escapeShellArg prevPassPath}
-            exec ${pkgs.bash}/bin/bash ${../../scripts/dendritic-pinentry.sh}
+            exec ${pkgs.bash}/bin/bash ${../pkgs/scripts/dendritic-pinentry.sh}
           '';
         in
         pkgs.runCommand "dendritic-pinentry" { } ''
@@ -75,7 +75,7 @@
           export DENDRITIC_GPG_PASSPHRASE_FILE=${lib.escapeShellArg passPath}
           export DENDRITIC_GPG_PASSPHRASE_PREVIOUS_FILE=${lib.escapeShellArg prevPassPath}
           export DENDRITIC_GPG_PRIVATE_KEY_FILE=${lib.escapeShellArg keyPath}
-          exec ${pkgs.bash}/bin/bash ${../../scripts/gpg-preset-from-sops.sh}
+          exec ${pkgs.bash}/bin/bash ${../pkgs/scripts/gpg-preset-from-sops.sh}
         '';
       syncPath = lib.makeBinPath [
         pkgs.git
@@ -95,7 +95,7 @@
         export PASS_MATERIALIZE_ENV_MAP=${lib.escapeShellArg "${materializeEnvMap}"}
         export PASS_SECRETSPEC_TOML=${lib.escapeShellArg "${secretspecToml}"}
         export PASS_STORE_SYNC_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/pass-store-sync.status"}
-        exec ${pkgs.bash}/bin/bash ${../../scripts/pass-secretspec-materialize.sh}
+        exec ${pkgs.bash}/bin/bash ${../pkgs/scripts/pass-secretspec-materialize.sh}
       '';
       syncScript = pkgs.writeShellScript "pass-store-sync" ''
         export PATH="${syncPath}:$PATH"
@@ -115,7 +115,7 @@
           else
             ""
         }
-        exec ${pkgs.bash}/bin/bash ${../../scripts/pass-store-sync.sh}
+        exec ${pkgs.bash}/bin/bash ${../pkgs/scripts/pass-store-sync.sh}
       '';
       watchScript = pkgs.writeShellScript "pass-store-watch" ''
         export PASS_STORE_SYNC_MODE=full
@@ -136,157 +136,8 @@
         export PASS_STORE_NTFY_SERVER=${lib.escapeShellArg cfg.autoSync.notify.server}
         export PASS_STORE_NOTIFY_DEBOUNCE_SEC=${lib.escapeShellArg (toString cfg.autoSync.notify.debounceSec)}
         # PASS_STORE_NTFY_TOPIC_FILE must be set by the agent (sops path).
-        exec ${pkgs.bash}/bin/bash ${../../scripts/pass-store-sync-notify.sh}
+        exec ${pkgs.bash}/bin/bash ${../pkgs/scripts/pass-store-sync-notify.sh}
       '';
-      trayCollectScript = pkgs.writeShellScriptBin "dendritic-tray-collect" ''
-        export PATH=${
-          lib.makeBinPath (
-            [
-              pkgs.bash
-              pkgs.coreutils
-              pkgs.curl
-              pkgs.python3
-              pkgs.wireguard-tools
-              pkgs.git
-              pkgs.android-tools
-              (pkgs.callPackage ./dendritic-appearance/_package.nix { })
-            ]
-            ++ lib.optionals pkgs.stdenv.isLinux [
-              pkgs.iproute2
-              pkgs.iputils
-            ]
-          )
-        }:/usr/sbin:/sbin:/usr/bin:/bin''${PATH:+:$PATH}
-        export DOTFILES_ROOT=''${DOTFILES_ROOT:-${lib.escapeShellArg config.home.homeDirectory}/.dotfiles-link}
-        # Prefer flake-source / host checkout when present.
-        if [ -d /etc/nix-darwin/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nix-darwin/.dotfiles
-        elif [ -d /etc/nixos/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nixos/.dotfiles
-        fi
-        export WG_PEERS_JSON=${lib.escapeShellArg "${../../home/wireguard-peers.json}"}
-        export DENDRITIC_TRAY_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/dendritic-tray.status"}
-        export ANDROID_CONVERGE_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/android-converge.status"}
-        exec ${pkgs.bash}/bin/bash ${../../scripts/dendritic-tray-collect.sh}
-      '';
-      traySyncScript = pkgs.writeShellScriptBin "dendritic-tray-sync" ''
-        export PATH=${
-          lib.makeBinPath [
-            pkgs.bash
-            pkgs.coreutils
-            pkgs.curl
-            pkgs.python3
-            pkgs.git
-            pkgs.nh
-            pkgs.nix
-          ]
-        }''${PATH:+:$PATH}
-        if [ -d /etc/nix-darwin/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nix-darwin/.dotfiles
-        elif [ -d /etc/nixos/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nixos/.dotfiles
-        fi
-        export DENDRITIC_TRAY_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/dendritic-tray.status"}
-        export DENDRITIC_TRAY_COLLECT=${lib.getExe trayCollectScript}
-        exec ${pkgs.bash}/bin/bash ${../../scripts/dendritic-tray-sync.sh}
-      '';
-      traySwitchPeerScript = pkgs.writeShellScriptBin "dendritic-tray-switch-peer" ''
-        export PATH=${
-          lib.makeBinPath [
-            pkgs.bash
-            pkgs.coreutils
-            pkgs.python3
-            pkgs.openssh
-            pkgs.wireguard-tools
-            pkgs.git
-          ]
-        }:/usr/sbin:/sbin:/usr/bin:/bin''${PATH:+:$PATH}
-        if [ -d /etc/nix-darwin/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nix-darwin/.dotfiles
-        elif [ -d /etc/nixos/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nixos/.dotfiles
-        fi
-        export WG_PEERS_JSON=${lib.escapeShellArg "${../../home/wireguard-peers.json}"}
-        export DENDRITIC_TRAY_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/dendritic-tray.status"}
-        export DENDRITIC_TRAY_COLLECT=${lib.getExe trayCollectScript}
-        exec ${pkgs.bash}/bin/bash ${../../scripts/dendritic-tray-switch-peer.sh}
-      '';
-      trayConnectDeviceScript = pkgs.writeShellScriptBin "dendritic-connect-device" ''
-        export PATH=${
-          lib.makeBinPath (
-            [
-              pkgs.bash
-              pkgs.coreutils
-              pkgs.python3
-              pkgs.git
-              passPackage
-              pkgs.wireguard-tools
-              pkgs.qrencode
-              (pkgs.callPackage ../../crates/dendritic/_package.nix { })
-            ]
-            ++ lib.optionals pkgs.stdenv.isLinux [ pkgs.libnotify ]
-          )
-        }:/usr/sbin:/sbin:/usr/bin:/bin''${PATH:+:$PATH}
-        if [ -d /etc/nix-darwin/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nix-darwin/.dotfiles
-        elif [ -d /etc/nixos/.dotfiles/.git ]; then export DOTFILES_ROOT=/etc/nixos/.dotfiles
-        fi
-        export WG_PEERS_JSON=${lib.escapeShellArg "${../../home/wireguard-peers.json}"}
-        export PASSWORD_STORE_DIR=${lib.escapeShellArg "${config.home.homeDirectory}/.password-store"}
-        export DENDRITIC_TRAY_STATUS=${lib.escapeShellArg "${config.home.homeDirectory}/.cache/dendritic-tray.status"}
-        exec ${pkgs.bash}/bin/bash ${../../scripts/dendritic-connect-device.sh} "$@"
-      '';
-      trayPkg = pkgs.rustPlatform.buildRustPackage {
-        pname = "pass-store-tray";
-        version = "0.4.4";
-        src = ./pass-store-tray;
-        cargoLock.lockFile = ./pass-store-tray/Cargo.lock;
-        nativeBuildInputs = [
-          pkgs.pkg-config
-          pkgs.makeWrapper
-        ]
-        ++ lib.optionals pkgs.stdenv.isLinux [ pkgs.wrapGAppsHook3 ];
-        buildInputs = lib.optionals pkgs.stdenv.isLinux [
-          pkgs.gtk3
-          pkgs.libayatana-appindicator
-          pkgs.xdotool # libxdo — tray-icon/muda link dep
-        ];
-        doCheck = false;
-        postInstall =
-          let
-            wrapLibPath = lib.optionalString pkgs.stdenv.isLinux ''
-              --prefix LD_LIBRARY_PATH : ${
-                lib.makeLibraryPath [
-                  pkgs.gtk3
-                  pkgs.libayatana-appindicator
-                  pkgs.xdotool
-                ]
-              }
-            '';
-          in
-          ''
-            wrapProgram $out/bin/pass-store-tray \
-              --set PASS_STORE_SYNC_SCRIPT ${syncScript} \
-              --set PASS_MATERIALIZE_SCRIPT ${materializeScript} \
-              --set PASSWORD_STORE_DIR ${lib.escapeShellArg storeDir} \
-              --set PASS_STORE_SYNC_STATUS ${lib.escapeShellArg "${config.home.homeDirectory}/.cache/pass-store-sync.status"} \
-              --set PASS_STORE_SYNC_LOCK ${lib.escapeShellArg "${config.home.homeDirectory}/.cache/pass-store-sync.lock"} \
-              --set DENDRITIC_TRAY_STATUS ${lib.escapeShellArg "${config.home.homeDirectory}/.cache/dendritic-tray.status"} \
-              --set DENDRITIC_TRAY_COLLECT ${lib.getExe trayCollectScript} \
-              --set DENDRITIC_TRAY_SYNC ${lib.getExe traySyncScript} \
-              --set DENDRITIC_TRAY_SWITCH_PEER ${lib.getExe traySwitchPeerScript} \
-              --set DENDRITIC_TRAY_CONNECT_DEVICE ${lib.getExe trayConnectDeviceScript} \
-              --prefix PATH : ${
-                lib.makeBinPath [
-                  pkgs.procps
-                  pkgs.bash
-                  pkgs.coreutils
-                  trayCollectScript
-                  traySyncScript
-                  traySwitchPeerScript
-                  trayConnectDeviceScript
-                ]
-              } \
-              ${wrapLibPath}
-          '';
-        meta = {
-          description = "Dendritic menubar: pass sync + fleet/wg/llm/theme/flake status";
-          mainProgram = "pass-store-tray";
-        };
-      };
       syncLogDir = "${config.home.homeDirectory}/.cache";
       # Qt ini / QSettings keys (IJHack/QtPass).
       qtpassConf = ''
@@ -314,7 +165,7 @@
         let
           qssPath = "${config.home.homeDirectory}/.config/qtpass/dendritic.qss";
         in
-        if pkgs.stdenv.isLinux then
+        if pkgs.stdenv.hostPlatform.isLinux then
           let
             qt5 = pkgs.libsForQt5;
             pluginPrefix = qt5.qtbase.qtPluginPrefix;
@@ -473,16 +324,6 @@
           description = "Deprecated; use dendritic.apps.pass.materialize.enable.";
         };
 
-        tray = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = ''
-              Native Rust menubar/tray applet (tray-icon/muda) showing pass sync
-              ↑/↓/idle in the menu — no windowed GUI (Darwin + Linux).
-            '';
-          };
-        };
       };
 
       config = lib.mkMerge [
@@ -516,13 +357,6 @@
               jq
             ]
             ++ lib.optionals cfg.gui.enable [ qtpassThemed ]
-            ++ lib.optionals cfg.tray.enable [
-              trayPkg
-              trayCollectScript
-              traySyncScript
-              traySwitchPeerScript
-              trayConnectDeviceScript
-            ]
             ++ lib.optionals cfg.autoSync.enable [
               (pkgs.writeShellScriptBin "pass-store-sync" ''
                 exec ${syncScript}
@@ -668,7 +502,7 @@
         })
 
         # QtPass GUI: Linux uses Qt .conf; macOS uses native preferences domain.
-        (lib.mkIf (cfg.enable && cfg.gui.enable && pkgs.stdenv.isLinux) {
+        (lib.mkIf (cfg.enable && cfg.gui.enable && pkgs.stdenv.hostPlatform.isLinux) {
           xdg.configFile."IJHack/QtPass.conf".text = qtpassConf;
           xdg.desktopEntries.qtpass = {
             name = "QtPass";
@@ -685,7 +519,7 @@
           };
         })
 
-        (lib.mkIf (cfg.enable && cfg.gui.enable && pkgs.stdenv.isDarwin) {
+        (lib.mkIf (cfg.enable && cfg.gui.enable && pkgs.stdenv.hostPlatform.isDarwin) {
           # Seed native prefs so Spotlight/QtPass open pointed at our store + nix binaries.
           # QSS at ~/.config/qtpass/dendritic.qss is owned by dendritic-appearance.
           home.activation.configureQtPass = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -702,7 +536,7 @@
           '';
         })
 
-        (lib.mkIf (cfg.enable && cfg.rotationReminder && pkgs.stdenv.isDarwin) {
+        (lib.mkIf (cfg.enable && cfg.rotationReminder && pkgs.stdenv.hostPlatform.isDarwin) {
           launchd.agents.pass-rotate-reminder = {
             enable = true;
             config = {
@@ -723,7 +557,7 @@
           };
         })
 
-        (lib.mkIf (cfg.enable && cfg.rotationReminder && pkgs.stdenv.isLinux) {
+        (lib.mkIf (cfg.enable && cfg.rotationReminder && pkgs.stdenv.hostPlatform.isLinux) {
           home.packages = [ pkgs.libnotify ];
           systemd.user.services.pass-rotate-reminder = {
             Unit.Description = "Annual pass GPG rotation reminder";
@@ -745,7 +579,7 @@
         })
 
         # Kernel FS watcher → debounced git sync (not a calendar timer).
-        (lib.mkIf (cfg.enable && cfg.autoSync.enable && pkgs.stdenv.isDarwin) {
+        (lib.mkIf (cfg.enable && cfg.autoSync.enable && pkgs.stdenv.hostPlatform.isDarwin) {
           launchd.agents.pass-store-sync = {
             enable = true;
             config = {
@@ -770,7 +604,7 @@
           };
         })
 
-        (lib.mkIf (cfg.enable && cfg.autoSync.enable && pkgs.stdenv.isLinux) {
+        (lib.mkIf (cfg.enable && cfg.autoSync.enable && pkgs.stdenv.hostPlatform.isLinux) {
           systemd.user.services.pass-store-sync = {
             Unit = {
               Description = "Watch ~/.password-store and sync to GitHub (watchexec)";
@@ -793,7 +627,10 @@
         # ntfy JSON long-poll → MODE=pull (upstream-only; one sleeping curl).
         # Race: sops-nix may decrypt after RunAtLoad. WatchPaths restarts when
         # the secrets dir changes; the script also waits then exits 1 for KeepAlive.
-        (lib.mkIf (cfg.enable && cfg.autoSync.enable && cfg.autoSync.notify.enable && pkgs.stdenv.isDarwin)
+        (lib.mkIf
+          (
+            cfg.enable && cfg.autoSync.enable && cfg.autoSync.notify.enable && pkgs.stdenv.hostPlatform.isDarwin
+          )
           {
             launchd.agents.pass-store-sync-notify = {
               enable = true;
@@ -825,33 +662,38 @@
           }
         )
 
-        (lib.mkIf (cfg.enable && cfg.autoSync.enable && cfg.autoSync.notify.enable && pkgs.stdenv.isLinux) {
-          systemd.user.services.pass-store-sync-notify = {
-            Unit = {
-              Description = "ntfy long-poll → pull ~/.password-store (upstream-only)";
-              After = [ "default.target" ];
-              # Soft dep: present when HM sops uses a user unit; ignored otherwise.
-              Wants = [ "sops-nix.service" ];
+        (lib.mkIf
+          (
+            cfg.enable && cfg.autoSync.enable && cfg.autoSync.notify.enable && pkgs.stdenv.hostPlatform.isLinux
+          )
+          {
+            systemd.user.services.pass-store-sync-notify = {
+              Unit = {
+                Description = "ntfy long-poll → pull ~/.password-store (upstream-only)";
+                After = [ "default.target" ];
+                # Soft dep: present when HM sops uses a user unit; ignored otherwise.
+                Wants = [ "sops-nix.service" ];
+              };
+              Service = {
+                ExecStart = "${dendriticBin} pass notify";
+                Restart = "always";
+                RestartSec = 15;
+                # Fail fast into Restart if topic still missing after script wait.
+                Environment = [
+                  "PASSWORD_STORE_DIR=${storeDir}"
+                  "PASS_STORE_NTFY_TOPIC_FILE=${config.sops.secrets.pass_store_ntfy_topic.path}"
+                  "PASS_STORE_NTFY_WAIT_SEC=120"
+                  "DENDRITIC_PASS_STORE_SYNC_NOTIFY=${notifyScript}"
+                ];
+              };
+              Install.WantedBy = [ "default.target" ];
             };
-            Service = {
-              ExecStart = "${dendriticBin} pass notify";
-              Restart = "always";
-              RestartSec = 15;
-              # Fail fast into Restart if topic still missing after script wait.
-              Environment = [
-                "PASSWORD_STORE_DIR=${storeDir}"
-                "PASS_STORE_NTFY_TOPIC_FILE=${config.sops.secrets.pass_store_ntfy_topic.path}"
-                "PASS_STORE_NTFY_WAIT_SEC=120"
-                "DENDRITIC_PASS_STORE_SYNC_NOTIFY=${notifyScript}"
-              ];
-            };
-            Install.WantedBy = [ "default.target" ];
-          };
-        })
+          }
+        )
 
         # Keep gpg-agent passphrase preset from sops; purge Darwin Keychain
         # GnuPG items so pinentry-mac cannot reappear after a manual install.
-        (lib.mkIf (cfg.enable && pkgs.stdenv.isDarwin) {
+        (lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isDarwin) {
           launchd.agents.gpg-preset-from-sops = {
             enable = true;
             config = {
@@ -878,7 +720,7 @@
           };
         })
 
-        (lib.mkIf (cfg.enable && pkgs.stdenv.isLinux) {
+        (lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
           systemd.user.services.gpg-preset-from-sops = {
             Unit = {
               Description = "Preset GPG passphrase from sops into gpg-agent";
@@ -916,45 +758,6 @@
               TriggerLimitBurst = 6;
             };
             Install.WantedBy = [ "default.target" ];
-          };
-        })
-
-        # Unified pass sync tray (↑ / ↓ / green / rebuild).
-        (lib.mkIf (cfg.enable && cfg.tray.enable && pkgs.stdenv.isDarwin) {
-          launchd.agents.pass-store-tray = {
-            enable = true;
-            config = {
-              Label = "com.aspauldingcode.pass-store-tray";
-              ProgramArguments = [ "${trayPkg}/bin/pass-store-tray" ];
-              RunAtLoad = true;
-              KeepAlive = true;
-              ThrottleInterval = 5;
-              StandardOutPath = "${syncLogDir}/pass-store-tray.log";
-              StandardErrorPath = "${syncLogDir}/pass-store-tray.err.log";
-              EnvironmentVariables = {
-                HOME = config.home.homeDirectory;
-                PASSWORD_STORE_DIR = storeDir;
-              };
-            };
-          };
-        })
-
-        (lib.mkIf (cfg.enable && cfg.tray.enable && pkgs.stdenv.isLinux) {
-          systemd.user.services.pass-store-tray = {
-            Unit = {
-              Description = "Pass store sync tray (↑/↓/idle)";
-              After = [ "graphical-session.target" ];
-              PartOf = [ "graphical-session.target" ];
-            };
-            Service = {
-              ExecStart = "${trayPkg}/bin/pass-store-tray";
-              Restart = "on-failure";
-              RestartSec = 5;
-              Environment = [
-                "PASSWORD_STORE_DIR=${storeDir}"
-              ];
-            };
-            Install.WantedBy = [ "graphical-session.target" ];
           };
         })
       ];

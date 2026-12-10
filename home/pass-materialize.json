@@ -14,16 +14,5 @@
   "WIFI_BreakEspresso_5": ".config/dendritic/wifi/WIFI_BreakEspresso_5.psk",
   "WIFI_LadderCoffee_5": ".config/dendritic/wifi/WIFI_LadderCoffee_5.psk",
   "WIFI_PF_Guest_WiFi": ".config/dendritic/wifi/WIFI_PF_Guest_WiFi.psk",
-  "WIFI_Clyde_Coffee_Guest": ".config/dendritic/wifi/WIFI_Clyde_Coffee_Guest.psk",
-  "EDUROAM_IDENTITY": ".config/dendritic/wifi/eduroam/identity",
-  "EDUROAM_PASSWORD": ".config/dendritic/wifi/eduroam/password",
-  "EDUROAM_CA": ".config/dendritic/wifi/eduroam/ca.pem",
-  "EDUROAM_PROFILE": ".config/dendritic/wifi/eduroam/profile.json",
-  "WG_PUBLIC_KEY_MBA": ".config/dendritic/wireguard/keys/mba.public",
-  "WG_PUBLIC_KEY_SLICEANDDICE": ".config/dendritic/wireguard/keys/sliceanddice.public",
-  "WG_PUBLIC_KEY_IPHONE": ".config/dendritic/wireguard/keys/iphone.public",
-  "WG_PSK": ".config/dendritic/wireguard/psk",
-  "WG_ENDPOINT_MBA": ".config/dendritic/wireguard/endpoints/mba",
-  "WG_ENDPOINT_SLICEANDDICE": ".config/dendritic/wireguard/endpoints/sliceanddice",
-  "WG_HOME": ".config/dendritic/wireguard/home"
+  "WIFI_Clyde_Coffee_Guest": ".config/dendritic/wifi/WIFI_Clyde_Coffee_Guest.psk"
 }

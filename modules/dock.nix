@@ -8,9 +8,8 @@
     {
       options.dendritic.macosSettings.enable =
         lib.mkEnableOption ''
-          Apply nix-darwin Dock/Finder defaults and let dendritic-appearance
-          drive wallpaper, light/dark, accent tint, and lock-screen Idle.
-          Set false to experiment in System Settings without being overwritten.
+          Apply nix-darwin Dock/Finder defaults. Set false to experiment in
+          System Settings without being overwritten.
         ''
         // {
           default = true;
@@ -33,7 +32,7 @@
       #   135  Prism Launcher (`apps/prismlauncher.nix`)
       #   140  Ghostty (`apps/ghostty.nix`)
       #   145  QtPass (`apps/pass.nix`)
-      #   150  JetBrains IDEs (`apps/jetbrains.nix`)
+      #   150  JetBrains Toolbox (`apps/jetbrains.nix`)
       #   160  Cursor (`apps/cursor.nix`)
       #   165  Zed (`apps/zed.nix`)
       #   170  Antigravity (`apps/antigravity.nix`)

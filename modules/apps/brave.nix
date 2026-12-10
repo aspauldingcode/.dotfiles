@@ -190,7 +190,8 @@ let
       ...
     }:
     let
-      themePalette = paletteFromStylix config.lib.stylix.colors.withHashtag;
+      palette = import ../_default-palette.nix { inherit lib; };
+      themePalette = paletteFromStylix palette.withHashtag;
 
       # Version derived from the variant's palette so each light/dark flip
       # produces a distinct CRX/manifest version. Brave installs whichever
@@ -200,7 +201,7 @@ let
       # Manifest content is built at eval time (it has no secrets — just
       # palette colors). Only the *signing* step needs the decrypted PEM,
       # which happens at activation time below.
-      braveThemeManifestJson = mkBraveManifest config.dendritic.theme.name braveThemeVersion themePalette;
+      braveThemeManifestJson = mkBraveManifest "Dendritic" braveThemeVersion themePalette;
       braveThemeManifestFile = pkgs.writeText "manifest.json" braveThemeManifestJson;
 
       # Source tree handed to the CRX packer: just a manifest.json today,
@@ -377,7 +378,7 @@ let
         # the "Keychain Not Found … Reset To Defaults" dialog (which
         # offers to wipe the user's entire login keychain — never click
         # it).
-        home.activation.createBraveWrapperApp = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.createBraveWrapperApp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
                     BRAVE_REAL="${pkgs.brave}/Applications/Brave Browser.app"
                     BRAVE_WRAP="$HOME/Applications/Brave Browser.app"
@@ -431,7 +432,7 @@ let
         # nothing. On the one switch after a fresh re-sign breaks
         # access, macOS will prompt for the login keychain password
         # exactly once to authorize the widening.
-        home.activation.repairBraveKeychainAcl = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.repairBraveKeychainAcl = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter
             [
               "writeBoundary"
@@ -450,7 +451,7 @@ let
             ''
         );
 
-        home.activation.disableBraveUpdates = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.disableBraveUpdates = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             /usr/bin/defaults write com.brave.Browser AutoUpdate -bool false
             /usr/bin/defaults write com.brave.Browser AutoUpdateCheckPeriodMinutes -int 0
@@ -463,7 +464,7 @@ let
         );
 
         # Pre-clean stale managed paths so HM doesn't backup-clobber on writes.
-        home.activation.prepareBraveManagedPaths = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.prepareBraveManagedPaths = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
             BRAVE_ROOT="$HOME/Library/Application Support/BraveSoftware/Brave-Browser"
             rm -f \
@@ -513,7 +514,7 @@ let
             ]
             ''
               BRAVE_ROOT="${
-                if pkgs.stdenv.isDarwin then
+                if pkgs.stdenv.hostPlatform.isDarwin then
                   "$HOME/Library/Application Support/BraveSoftware/Brave-Browser"
                 else
                   "$HOME/.config/BraveSoftware/Brave-Browser"
@@ -530,7 +531,7 @@ let
               # here we just nuke the activation-time CRX output dir.
               rm -rf "${config.xdg.dataHome}/brave-stylix"
 
-              ${lib.optionalString pkgs.stdenv.isDarwin ''
+              ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
                 POLICY_MAIN="$BRAVE_ROOT/Managed Policies/policies.json"
                 POLICY_ALT="$BRAVE_ROOT/Policies/Managed/policies.json"
                 mkdir -p "$BRAVE_ROOT/Managed Policies" "$BRAVE_ROOT/Policies/Managed"

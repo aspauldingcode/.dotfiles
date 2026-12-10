@@ -60,7 +60,7 @@ in private GitHub repos you cannot access. To replicate, you create
 │  Host (mba / NixOS / …)  │    │  Agents (launchd / systemd)     │
 │  gpg-agent (preset + dendritic-pinentry) │    │  pass-store-sync (watchexec)    │
 │  ~/.password-store       │◄──►│  pass-store-sync-notify (ntfy)  │
-│  SecretSpec / QtPass     │    │  pass-store-tray (status)       │
+│  SecretSpec / QtPass     │    │                                 │
 └────────────┬─────────────┘    └───────────────┬─────────────────┘
              │ git push/pull                    │ publish / long-poll
              ▼                                  ▼
@@ -132,7 +132,6 @@ path dump, no “Secrets: ok” filler). Healthy idle = actions only.
 | Rematerialize home files | [`scripts/pass-secretspec-materialize.sh`](../scripts/pass-secretspec-materialize.sh)     |
 | Materialize map          | [`home/pass-materialize.json`](../home/pass-materialize.json)                             |
 | SecretSpec declarations  | [`home/secretspec.toml`](../home/secretspec.toml)                                         |
-| Tray applet              | [`modules/apps/pass-store-tray/`](../modules/apps/pass-store-tray/)                       |
 | ntfy workflow template   | [`scripts/password-store-notify-sync.yml`](../scripts/password-store-notify-sync.yml)     |
 | Smoke CI template        | [`scripts/password-store-secrets-smoke.yml`](../scripts/password-store-secrets-smoke.yml) |
 | Genesis / provision      | `nix run .#pass-genesis` · `nix run .#pass-provision`                                     |
@@ -148,7 +147,6 @@ Options (non-exhaustive):
 | `dendritic.apps.pass.autoSync.enable`        | `true`                           | watchexec full sync              |
 | `dendritic.apps.pass.autoSync.notify.enable` | `true`                           | ntfy long-poll peer              |
 | `dendritic.apps.pass.materialize.enable`     | `true`                           | map → `$HOME` files              |
-| `dendritic.apps.pass.tray.enable`            | `true`                           | menu-bar / StatusNotifier status |
 | `dendritic.apps.pass.gui.enable`             | `true`                           | QtPass                           |
 
 ---
@@ -210,24 +208,14 @@ Disable: `autoSync.enable = false` or `autoSync.notify.enable = false`.
 Pass sync updates `~/.password-store` only. Mapped keys are written to home
 files when `secretspec/` changes:
 
-| SecretSpec key     | Home file                                                           |
-| ------------------ | ------------------------------------------------------------------- |
-| `SHIT_PASSWORD`    | `~/.shit`                                                           |
-| `PEE_PASSWORD`     | `~/.pee`                                                            |
-| `Bubbles`          | `~/.config/dendritic/wifi/Bubbles.psk` (dendritic.wifi)             |
-| `WIFI_*`           | `~/.config/dendritic/wifi/<key>.psk` (see [`wifi.md`](wifi.md))     |
-| `EDUROAM_IDENTITY` | `~/.config/dendritic/wifi/eduroam/identity`                         |
-| `EDUROAM_PASSWORD` | `~/.config/dendritic/wifi/eduroam/password`                         |
-| `EDUROAM_CA`       | `~/.config/dendritic/wifi/eduroam/ca.pem`                           |
-| `EDUROAM_PROFILE`  | `~/.config/dendritic/wifi/eduroam/profile.json` (dendritic.eduroam) |
-| `WG_PUBLIC_KEY_*`  | `~/.config/dendritic/wireguard/keys/<peer>.public`                  |
-| `WG_PSK`           | `~/.config/dendritic/wireguard/psk`                                 |
-| `WG_ENDPOINT_*`    | `~/.config/dendritic/wireguard/endpoints/<peer>` (`-` = unset)      |
-| `WG_HOME`          | `~/.config/dendritic/wireguard/home`                                |
+| SecretSpec key  | Home file                                                       |
+| --------------- | --------------------------------------------------------------- |
+| `SHIT_PASSWORD` | `~/.shit`                                                       |
+| `PEE_PASSWORD`  | `~/.pee`                                                        |
+| `Bubbles`       | `~/.config/dendritic/wifi/Bubbles.psk` (dendritic.wifi)         |
+| `WIFI_*`        | `~/.config/dendritic/wifi/<key>.psk` (see [`wifi.md`](wifi.md)) |
 
 Map: [`home/pass-materialize.json`](../home/pass-materialize.json).
-Eduroam apply: [`docs/wifi-eduroam.md`](wifi-eduroam.md).
-WireGuard: [`docs/wireguard.md`](wireguard.md) (`WG_PRIVATE_KEY_*` stay in pass only).
 
 ```bash
 printf '%s\n' 'new value' | pass insert -e secretspec/shared/default/SHIT_PASSWORD
@@ -243,14 +231,10 @@ to home files (except gcloud ADC rewritten under `~/.config/gcloud/` on activati
 
 ---
 
-## Tray + QtPass
-
-Tray (`dendritic.apps.pass.tray.enable`): ↑ upload · ↓ download · ✓ idle · ↻
-rebuild · ! error/warnings. Menu: only non-zero status rows (one fact each),
-then Open QtPass · Open sync log · Quit. Healthy → actions only.
+## QtPass
 
 QtPass: Spotlight / Dock / `qtpass`. Auto pull/push **off** so watchexec owns
-git. Store path: `~/.password-store`.
+git. Store path: `~/.password-store`. (Menubar tray applet removed.)
 
 ---
 
@@ -337,21 +321,18 @@ Do **not** bootstrap GPG from the password-store git repo (circular / weak).
 See [`home/secretspec.toml`](../home/secretspec.toml): `GH_*`, `FLAKEHUB_TOKEN`, `GCLOUD_*`, `VERCEL_*`.
 Helpers:
 
-| CLI      | One-time bootstrap                    | Mint / rotate                                              |
-| -------- | ------------------------------------- | ---------------------------------------------------------- |
-| `gh`     | `nix run .#pass-github-app-bootstrap` | `github-app-mint-token` · `pass-rotate-cli-auth --github`  |
-| `fh`     | `nix run .#pass-flakehub-bootstrap`   | `flakehub-mint-token` · `pass-rotate-cli-auth --flakehub`  |
-| `gcloud` | `nix run .#pass-gcloud-bootstrap`     | `gcloud-mint-token` · `pass-rotate-cli-auth --gcloud`      |
-| `vercel` | `nix run .#pass-vercel-bootstrap`     | `vercel-mint-token` · `pass-rotate-cli-auth --vercel`      |
-| `wg`     | `nix run .#pass-wg-bootstrap`         | `dendritic-wg-ensure` · `pass-wg-set-home` · `--wg` rotate |
+| CLI      | One-time bootstrap                    | Mint / rotate                                             |
+| -------- | ------------------------------------- | --------------------------------------------------------- |
+| `gh`     | `nix run .#pass-github-app-bootstrap` | `github-app-mint-token` · `pass-rotate-cli-auth --github` |
+| `fh`     | `nix run .#pass-flakehub-bootstrap`   | `flakehub-mint-token` · `pass-rotate-cli-auth --flakehub` |
+| `gcloud` | `nix run .#pass-gcloud-bootstrap`     | `gcloud-mint-token` · `pass-rotate-cli-auth --gcloud`     |
+| `vercel` | `nix run .#pass-vercel-bootstrap`     | `vercel-mint-token` · `pass-rotate-cli-auth --vercel`     |
 
 **FlakeHub:** Device JWTs (what lives in pass) can _list_ but not _create_ tokens. Bootstrap / rotate elevates with a short-lived FlakeHub _user_ token from https://flakehub.com/user/settings?editview=tokens, mints a device JWT into `FLAKEHUB_TOKEN`, logs determinate-nixd back in as the device token, and optionally revokes older `dendritic-cli-auth*` tokens. Weekly auto-rotate notifies if elevation is needed.
 
 **gcloud:** OAuth refresh_token in pass → access token on each `gcloud` invoke (cached ~1h). Activation rewrites `~/.config/gcloud/application_default_credentials.json` for client libraries. Optional SA JSON fallback: `pass-gcloud-bootstrap --from-sa key.json`. Optional default project: `--project my-gcp-project`.
 
 **vercel:** OAuth refresh_token in pass → access token on each `vercel` invoke (cached ~8h). Wrapper calls `vercel-mint-token --write-auth` once (locked, curl/pass timeouts, atomic `auth.json` replace — never truncates on failure). Hot path is decrypt-free: cache validity uses the refresh `.gpg` mtime/size stamp (not `pass show`), so gpg/pinentry cannot hang every CLI invoke. Stale `~/.cache/dendritic/vercel-mint.lock` is reclaimed after 120s. Activation/wrapper probe secrets via `.gpg` existence only. If refresh returns HTTP 400, re-auth: `pass-vercel-bootstrap` or `vercel-mint-token --device`. Paths: Darwin `~/Library/Application Support/com.vercel.cli/auth.json`, Linux `~/.local/share/com.vercel.cli/auth.json`. Import: `pass-vercel-bootstrap --from-auth-json`. Static PAT: `--from-token TOKEN` / SecretSpec `VERCEL_TOKEN`. Optional team: `--team TEAM_ID`.
-
-**wg:** WireGuard pairing keys + PSK in pass → `dendritic-wg-ensure` builds `/etc/wireguard/dendritic.conf`. On Bubbles, endpoints resolve via mDNS when `WG_ENDPOINT_*` is unset (`-`). Remote: `pass-wg-set-home --peer … --endpoint HOST:51820` (never commit public IPs). Rotate with `pass-rotate-cli-auth --wg` (not weekly auto). See [`docs/wireguard.md`](wireguard.md).
 
 ### Rotation runbook
 
@@ -456,7 +437,7 @@ nh darwin switch   # or nh os switch
 
 # Host A
 pass insert demo/from-a
-# wait debounce / watch tray ↑ then ✓
+# wait debounce / check pass-store-sync log
 
 # Host B (online): should pull via ntfy within seconds
 pass show demo/from-a

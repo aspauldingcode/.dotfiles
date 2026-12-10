@@ -80,7 +80,7 @@
           pkgs.coreutils
         ];
         text = ''
-          exec ${pkgs.python3}/bin/python3 ${../../scripts/dendritic-heroic-dlss.py} "$@"
+          exec ${pkgs.python3}/bin/python3 ${../pkgs/scripts/dendritic-heroic-dlss.py} "$@"
         '';
       };
     in
@@ -92,7 +92,7 @@
         '';
       };
 
-      config = lib.mkIf (cfg.enable && pkgs.stdenv.isLinux) {
+      config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
         home.packages = [ merge ];
 
         home.activation.heroicDlss = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

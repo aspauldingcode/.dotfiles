@@ -2,14 +2,13 @@
   flake.modules.homeManager.dendritic =
     {
       lib,
-      config,
       ...
     }:
     let
-      c = config.lib.stylix.colors.withHashtag;
+      palette = import ../_default-palette.nix { inherit lib; };
+      c = palette.withHashtag;
     in
     {
-      # Seed; dendritic-appearance overwrites from ~/.colors.toml on light/dark.
       programs.fastfetch = {
         enable = true;
         settings = {
@@ -59,10 +58,5 @@
           ];
         };
       };
-
-      # Live writer replaces the HM file; clear before link checks.
-      home.activation.dendriticClearLiveFastfetch = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        $DRY_RUN_CMD rm -f "${config.xdg.configHome}/fastfetch/config.jsonc"
-      '';
     };
 }

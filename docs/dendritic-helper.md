@@ -25,7 +25,6 @@ dendritic pass watch|sync|notify
 dendritic gpg preset
 dendritic fleet heartbeat
 dendritic wifi ensure
-dendritic eduroam ensure|rotate
 dendritic auth rotate --auto --yes
 dendritic android converge
 dendritic power                  # Linux RAPL controller (root)

@@ -3,13 +3,12 @@
 use std::io::{Read, Write};
 use std::os::unix::io::AsRawFd;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub const DEFAULT_SOCK: &str = "/var/run/dendritic/helper.sock";
-pub const ALLOWED_WG_IFACE: &str = "dendritic";
 
 #[derive(Debug, Error)]
 pub enum IpcError {
@@ -31,9 +30,6 @@ pub type Result<T> = std::result::Result<T, IpcError>;
 #[serde(tag = "method", rename_all = "snake_case")]
 pub enum Request {
     Ping { id: u64 },
-    WgInstallConf { id: u64, iface: String, source: PathBuf },
-    WgUp { id: u64, iface: String },
-    WgDown { id: u64, iface: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -195,7 +191,6 @@ pub fn bind_listener(path: &Path) -> Result<UnixListener> {
     {
         use std::os::unix::fs::PermissionsExt;
         // World-accessible socket; authorize_peer() still gates by peer UID.
-        // 0660 root:root blocked console users from wg-ensure / materialize.
         let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o666));
     }
     Ok(listener)
@@ -203,13 +198,4 @@ pub fn bind_listener(path: &Path) -> Result<UnixListener> {
 
 pub fn connect(path: &Path) -> Result<UnixStream> {
     Ok(UnixStream::connect(path)?)
-}
-
-pub fn validate_wg_iface(iface: &str) -> Result<()> {
-    if iface != ALLOWED_WG_IFACE {
-        return Err(IpcError::Other(format!(
-            "iface '{iface}' not allowlisted (only '{ALLOWED_WG_IFACE}')"
-        )));
-    }
-    Ok(())
 }

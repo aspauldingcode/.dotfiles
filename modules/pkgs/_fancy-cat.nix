@@ -54,7 +54,7 @@ pkgs.stdenv.mkDerivation rec {
     pkgs.mujs
     pkgs.libz
   ]
-  ++ pkgs.lib.optionals pkgs.stdenv.isDarwin [
+  ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
     pkgs.apple-sdk
     pkgs.libiconv
   ];

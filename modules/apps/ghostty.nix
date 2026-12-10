@@ -7,6 +7,7 @@
       ...
     }:
     let
+      palette = import ../_default-palette.nix { inherit lib; };
       ghosttyReloadCommand = pkgs.writeShellApplication {
         name = "ghostty-reload";
         runtimeInputs = [ pkgs.coreutils ];
@@ -35,7 +36,7 @@
         enable = lib.mkEnableOption "Ghostty terminal emulator";
         fontSize = lib.mkOption {
           type = lib.types.int;
-          default = config.stylix.fonts.sizes.terminal;
+          default = palette.fonts.sizes.terminal;
           description = "Font size for Ghostty.";
         };
       };
@@ -44,7 +45,7 @@
         programs.ghostty = {
           enable = true;
           # Automatically select the correct package for the platform
-          package = if pkgs.stdenv.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;
+          package = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;
 
           settings = {
             font-size = config.dendritic.apps.ghostty.fontSize;
@@ -54,7 +55,7 @@
             # and text contrast follows the active Stylix dark/light variant.
             macos-titlebar-style = "transparent";
             # Follow host appearance (dendritic-appearance toggles light/dark).
-            # Palette still comes from themes/dendritic-wallpaper (hot-written).
+            # Palette still comes from themes/dendritic-default (hot-written).
             window-theme = "auto";
             macos-option-as-alt = true;
             shell-integration = "detect";
@@ -72,39 +73,38 @@
             # Wallpaper-hot theme (written by dendritic-appearance on rotate).
             # Must be a *theme*, not config-file: macOS loads XDG + App Support
             # (symlink to the same file), and config-file then reports a cycle.
-            theme = "dendritic-wallpaper";
+            theme = "dendritic-default";
           };
         };
 
         # Own Ghostty colors via the live theme file (not Stylix's theme=stylix).
-        stylix.targets.ghostty.enable = lib.mkForce false;
 
         # Seed theme until first wallpaper apply (same palette as Stylix selected).
-        xdg.configFile."ghostty/themes/dendritic-wallpaper" = {
+        xdg.configFile."ghostty/themes/dendritic-default" = {
           force = true;
           text = ''
-            # Seeded by HM from Stylix; overwritten by dendritic-appearance on wallpaper change.
-            background = ${config.lib.stylix.colors.base00}
-            foreground = ${config.lib.stylix.colors.base05}
-            cursor-color = ${config.lib.stylix.colors.base05}
-            selection-background = ${config.lib.stylix.colors.base02}
-            selection-foreground = ${config.lib.stylix.colors.base05}
-            palette = 0=#${config.lib.stylix.colors.base00}
-            palette = 1=#${config.lib.stylix.colors.base08}
-            palette = 2=#${config.lib.stylix.colors.base0B}
-            palette = 3=#${config.lib.stylix.colors.base0A}
-            palette = 4=#${config.lib.stylix.colors.base0D}
-            palette = 5=#${config.lib.stylix.colors.base0E}
-            palette = 6=#${config.lib.stylix.colors.base0C}
-            palette = 7=#${config.lib.stylix.colors.base05}
-            palette = 8=#${config.lib.stylix.colors.base03}
-            palette = 9=#${config.lib.stylix.colors.base08}
-            palette = 10=#${config.lib.stylix.colors.base0B}
-            palette = 11=#${config.lib.stylix.colors.base0A}
-            palette = 12=#${config.lib.stylix.colors.base0D}
-            palette = 13=#${config.lib.stylix.colors.base0E}
-            palette = 14=#${config.lib.stylix.colors.base0C}
-            palette = 15=#${config.lib.stylix.colors.base07}
+            # Static seed palette (no live appearance writer).
+            background = ${palette.colors.base00}
+            foreground = ${palette.colors.base05}
+            cursor-color = ${palette.colors.base05}
+            selection-background = ${palette.colors.base02}
+            selection-foreground = ${palette.colors.base05}
+            palette = 0=#${palette.colors.base00}
+            palette = 1=#${palette.colors.base08}
+            palette = 2=#${palette.colors.base0B}
+            palette = 3=#${palette.colors.base0A}
+            palette = 4=#${palette.colors.base0D}
+            palette = 5=#${palette.colors.base0E}
+            palette = 6=#${palette.colors.base0C}
+            palette = 7=#${palette.colors.base05}
+            palette = 8=#${palette.colors.base03}
+            palette = 9=#${palette.colors.base08}
+            palette = 10=#${palette.colors.base0B}
+            palette = 11=#${palette.colors.base0A}
+            palette = 12=#${palette.colors.base0D}
+            palette = 13=#${palette.colors.base0E}
+            palette = 14=#${palette.colors.base0C}
+            palette = 15=#${palette.colors.base07}
           '';
         };
 
@@ -272,7 +272,7 @@
           }
         '';
 
-        launchd.agents.ghostty-hot-reload = lib.mkIf pkgs.stdenv.isDarwin {
+        launchd.agents.ghostty-hot-reload = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           enable = true;
           config = {
             Label = "com.aspauldingcode.ghostty-hot-reload";
@@ -284,7 +284,7 @@
             WatchPaths = [
               "${config.xdg.configHome}/ghostty/config"
               "${config.home.homeDirectory}/Library/Application Support/com.mitchellh.ghostty/config"
-              "${config.xdg.configHome}/ghostty/themes/dendritic-wallpaper"
+              "${config.xdg.configHome}/ghostty/themes/dendritic-default"
               "${config.xdg.configHome}/ghostty/dendritic-reload"
               "${config.xdg.configHome}/ghostty/shaders/cursor_tail.glsl"
             ];
@@ -293,7 +293,7 @@
           };
         };
 
-        home.activation.syncGhosttyMacConfig = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.syncGhosttyMacConfig = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             app_support_dir="$HOME/Library/Application Support/com.mitchellh.ghostty"
             mkdir -p "$app_support_dir"
@@ -318,7 +318,9 @@
     }:
     {
       dendritic.dock.apps = lib.mkOrder 140 [
-        "${if pkgs.stdenv.isDarwin then pkgs.ghostty-bin else pkgs.ghostty}/Applications/Ghostty.app"
+        "${
+          if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty
+        }/Applications/Ghostty.app"
       ];
     };
 }

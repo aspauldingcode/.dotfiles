@@ -17,7 +17,7 @@
       ];
       config = lib.mkIf config.dendritic.apps.vscode.enable {
         programs.vscode = {
-          package = if pkgs.stdenv.isDarwin then pkgs.vscode else pkgs.vscode-fhs;
+          package = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.vscode else pkgs.vscode-fhs;
         };
 
         # Ensure extensions are linked

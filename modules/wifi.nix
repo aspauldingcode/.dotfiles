@@ -413,7 +413,7 @@
         PY
                 )
 
-                ${lib.optionalString pkgs.stdenv.isDarwin ''
+                ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
                   DEV="$(/usr/sbin/networksetup -listallhardwareports \
                     | /usr/bin/awk '/Wi-Fi|AirPort/{getline; print $2; exit}')"
                   [[ -n "''${DEV:-}" ]] && /usr/sbin/networksetup -setairportpower "$DEV" on 2>/dev/null || true
@@ -448,7 +448,7 @@
                   fi
                 ''}
 
-                ${lib.optionalString pkgs.stdenv.isLinux ''
+                ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
                   # ── Linux (NetworkManager + iwd) ─────────────────────────────
                   if ! command -v nmcli >/dev/null 2>&1; then
                     warn "nmcli missing"
@@ -526,7 +526,7 @@
           ensureBin
           (pkgs.writeShellScriptBin "pass-wifi-bootstrap" ''
             export WIFI_NETWORKS_JSON=${../home/wifi-networks.json}
-            exec bash ${../scripts/pass-wifi-bootstrap.sh} "$@"
+            exec bash ${./pkgs/scripts/pass-wifi-bootstrap.sh} "$@"
           '')
         ];
 
@@ -534,7 +534,7 @@
           ${ensureBin}/bin/dendritic-wifi-ensure || echo "dendritic.wifi: ensure skipped/failed" >&2
         '';
 
-        systemd.user.paths.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.isLinux {
+        systemd.user.paths.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           Unit.Description = "Watch dendritic Wi-Fi PSK directory";
           Path = {
             # Sentinel from pass-secretspec-materialize (not every .psk write).
@@ -545,7 +545,7 @@
           Install.WantedBy = [ "default.target" ];
         };
         # Path unit + HM activation start this — no WantedBy (avoids start-limit storms).
-        systemd.user.services.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.isLinux {
+        systemd.user.services.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           Unit = {
             Description = "Ensure declarative Wi-Fi profiles via NetworkManager/iwd";
             StartLimitIntervalSec = 120;
@@ -557,7 +557,7 @@
           };
         };
 
-        launchd.agents.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.isDarwin {
+        launchd.agents.dendritic-wifi-ensure = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           enable = true;
           config = {
             Label = "com.aspauldingcode.wifi-ensure";

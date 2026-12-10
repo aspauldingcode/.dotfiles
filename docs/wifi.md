@@ -1,7 +1,7 @@
 # Dendritic Wi-Fi (`dendritic.wifi`)
 
 Declarative known networks with **PSK from pass** (never in the Nix store).
-Profiles are ensured on **mba**, **sliceanddice**, and **mba-asahi** after
+Profiles are ensured on **mba** and **sliceanddice** after
 `pass-materialize` — no `nmtui` required.
 
 Fleet list (SSID / UUID / pass key / priority):

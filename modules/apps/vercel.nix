@@ -23,7 +23,7 @@
       storeDir = "${config.home.homeDirectory}/.password-store";
       realVercel = import ../pkgs/_vercel.nix { inherit pkgs; };
       authJsonPath =
-        if pkgs.stdenv.isDarwin then
+        if pkgs.stdenv.hostPlatform.isDarwin then
           "${config.home.homeDirectory}/Library/Application Support/com.vercel.cli/auth.json"
         else
           "${config.home.homeDirectory}/.local/share/com.vercel.cli/auth.json";
@@ -46,7 +46,7 @@
           export VERCEL_AUTH_JSON=${lib.escapeShellArg authJsonPath}
           # Prefer nix coreutils timeout on PATH (macOS /usr/bin has none).
           export PATH="${pkgs.coreutils}/bin:$PATH"
-          exec bash ${../../scripts/vercel-mint-token.sh} "$@"
+          exec bash ${../pkgs/scripts/vercel-mint-token.sh} "$@"
         '';
       };
       bootstrapBin = pkgs.writeShellApplication {
@@ -66,7 +66,7 @@
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
           export VERCEL_AUTH_JSON=${lib.escapeShellArg authJsonPath}
-          exec bash ${../../scripts/pass-vercel-bootstrap.sh} "$@"
+          exec bash ${../pkgs/scripts/pass-vercel-bootstrap.sh} "$@"
         '';
       };
       passPath = lib.makeBinPath [

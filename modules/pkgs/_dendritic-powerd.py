@@ -17,7 +17,6 @@ import signal
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
 
 RAPL_PKG = Path("/sys/class/powercap/intel-rapl:0")
 PSTATE = Path("/sys/devices/system/cpu/intel_pstate")
@@ -44,7 +43,7 @@ EMA_ALPHA = 0.12  # ~25s window at 2.5s tick
 
 @dataclass
 class Ema:
-    value: Optional[float] = None
+    value: float | None = None
 
     def update(self, x: float) -> float:
         if self.value is None:
@@ -71,19 +70,19 @@ class Controller:
     pkg_power: Ema = field(default_factory=Ema)
     pkg_temp: Ema = field(default_factory=Ema)
     fan_rpm: Ema = field(default_factory=Ema)
-    prev_energy_uj: Optional[int] = None
-    prev_energy_t: Optional[float] = None
+    prev_energy_uj: int | None = None
+    prev_energy_t: float | None = None
     ac_online: bool = True
     docked: bool = False
     workload: str = "idle"
     reason: str = "init"
     acoustic: str = "quiet"
     epp: str = "balance_power"
-    backlight_saved: Optional[int] = None
+    backlight_saved: int | None = None
     cal: Cal = field(default_factory=Cal)
 
 
-def read_int(path: Path, default: Optional[int] = None) -> Optional[int]:
+def read_int(path: Path, default: int | None = None) -> int | None:
     try:
         return int(path.read_text().strip())
     except (OSError, ValueError):
@@ -98,11 +97,11 @@ def write_text(path: Path, value: str) -> bool:
         return False
 
 
-def read_pkg_energy_uj() -> Optional[int]:
+def read_pkg_energy_uj() -> int | None:
     return read_int(RAPL_PKG / "energy_uj")
 
 
-def measure_pkg_power_w(ctl: Controller, now: float) -> Optional[float]:
+def measure_pkg_power_w(ctl: Controller, now: float) -> float | None:
     uj = read_pkg_energy_uj()
     if uj is None:
         return None
@@ -121,7 +120,7 @@ def measure_pkg_power_w(ctl: Controller, now: float) -> Optional[float]:
     return None
 
 
-def find_pkg_temp_c() -> Optional[float]:
+def find_pkg_temp_c() -> float | None:
     thermal = Path("/sys/class/thermal")
     if not thermal.exists():
         return None
@@ -142,7 +141,7 @@ def find_pkg_temp_c() -> Optional[float]:
     return None
 
 
-def find_fan1_rpm() -> Optional[float]:
+def find_fan1_rpm() -> float | None:
     hwmon = Path("/sys/class/hwmon")
     if not hwmon.exists():
         return None
@@ -302,8 +301,7 @@ def detect_docked(ac: bool) -> bool:
 
 def set_rapl_watts(pl1_w: float, pl2_w: float) -> None:
     """Write PL1 then PL2; never allow PL2 < PL1 (kernel may ignore)."""
-    if pl2_w < pl1_w:
-        pl2_w = pl1_w
+    pl2_w = max(pl2_w, pl1_w)
     pl1_uw = str(int(pl1_w * 1_000_000))
     pl2_uw = str(int(pl2_w * 1_000_000))
     c0 = RAPL_PKG / "constraint_0_power_limit_uw"
@@ -795,7 +793,7 @@ def main() -> int:
 
     stopping = False
 
-    def stop(signum, frame):  # noqa: ARG001
+    def stop(signum, frame):
         nonlocal stopping
         stopping = True
 

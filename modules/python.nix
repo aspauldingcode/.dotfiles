@@ -179,6 +179,8 @@
           pipx = "PIP_REQUIRE_VIRTUALENV=false pipx";
         };
 
+        home.sessionPath = [ "$HOME/.local/bin" ];
+
         home.sessionVariables = lib.optionalAttrs config.dendritic.python.safePip {
           PIP_REQUIRE_VIRTUALENV = "true";
         };

@@ -69,7 +69,6 @@
               hostname = "sliceanddice.local";
               user = "alex";
             };
-            # OrbStack guests are wired in modules/apps/orbstack.nix
             # (127.0.0.1:32222 + OrbStack Helper proxy — not *.orb.local:22).
           };
           description = "programs.ssh Host blocks for peer machines.";

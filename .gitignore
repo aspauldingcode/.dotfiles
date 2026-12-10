@@ -3,14 +3,10 @@ result
 *.pkg
 .cache/
 modules/apps/pass-store-tray/target/
-.cursor/*
-# Track attribution lockdown (CLI + agent rule); rest of .cursor/ stays ignored.
-!.cursor/cli.json
-!.cursor/rules/
-!.cursor/rules/**
-!.cursor/plugins/
-!.cursor/plugins/**
-!.cursor/skills/
-!.cursor/skills/**
+# Cursor: cli.json, rules/, plugins/, skills/ are tracked; ignore local noise only.
+.cursor/.DS_Store
 
 modules/apps/dendritic-appearance/target/
+
+# Positron local workbench state
+.posit/

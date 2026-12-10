@@ -129,11 +129,9 @@
             "''${flake}#nixosConfigurations.''${host}.config.system.build.toplevel")"
           # switch-to-configuration alone does NOT advance /nix/var/nix/profiles/system
           # or the bootloader default entry — without this, the next reboot falls back
-          # to an older generation (seen after Windows Setup BootNext).
+          # to an older generation.
           echo "dendritic-os-switch: setting system profile → $out"
           ${pkgs.nix}/bin/nix-env --profile /nix/var/nix/profiles/system --set "$out"
-          # Install boot entries before switch so a mid-activation reboot (e.g.
-          # dendritic-windows-continue-setup) still lands on this generation.
           echo "dendritic-os-switch: installing bootloader for $out"
           "$out/bin/switch-to-configuration" boot
           echo "dendritic-os-switch: activating $out"
@@ -153,9 +151,6 @@
           var unit = action.lookup("unit");
           if (!unit) return;
           if (unit.indexOf("dendritic-os-switch@") === 0) {
-            return polkit.Result.YES;
-          }
-          if (unit.indexOf("dendritic-windows-") === 0) {
             return polkit.Result.YES;
           }
         });
@@ -207,7 +202,7 @@
     {
       # Always-on Cursor rule: rebuild via systemd when sudo is blocked.
       # Inline text (not `source`) so flakes don't require an untracked path.
-      home.file.".cursor/rules/nixos-os-switch.mdc" = lib.mkIf pkgs.stdenv.isLinux {
+      home.file.".cursor/rules/nixos-os-switch.mdc" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
         force = true;
         text = ''
           ---
@@ -342,7 +337,7 @@
         enable = true;
         enableZshIntegration = false; # Keybinds wait for zsh-vi-mode (zvm_after_init)
         defaultCommand = "${pkgs.fd}/bin/fd --type f --hidden --follow --exclude .git";
-        changeDirWidgetCommand = "${pkgs.fd}/bin/fd --type d --hidden --follow --exclude .git";
+        changeDirWidget.command = "${pkgs.fd}/bin/fd --type d --hidden --follow --exclude .git";
         defaultOptions = [
           "--height=40%"
           "--layout=reverse"
@@ -393,21 +388,16 @@
       # hot-writes ~/.config/dendritic/starship.toml from ~/.colors.toml via
       # dendritic-appearance — same live path as Ghostty + Yazi. STARSHIP_CONFIG
       # points at that file so HM's seed never fights the live writer.
-      stylix.targets.starship.enable = lib.mkForce false;
 
       # Drop live writers before HM link checks (appearance rewrites after).
-      home.activation.dendriticClearLiveThemes = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        $DRY_RUN_CMD rm -f \
-          "${config.xdg.configHome}/yazi/theme.toml" \
-          "${config.xdg.configHome}/starship.toml"
-      '';
 
       programs.starship = {
         enable = true;
         enableZshIntegration = true;
         settings =
           let
-            c = config.lib.stylix.colors.withHashtag;
+            palette = import ./_default-palette.nix { inherit lib; };
+            c = palette.withHashtag;
           in
           {
             add_newline = false;
@@ -488,29 +478,18 @@
           # Never let starship [WARN] hit the TTY during prompt render.
           STARSHIP_LOG = "error";
           # Live palette written by dendritic-appearance (tracks wallpaper / light-dark).
-          STARSHIP_CONFIG = lib.mkForce "${config.xdg.configHome}/dendritic/starship.toml";
+
           NH_FLAKE = lib.mkDefault (
-            if pkgs.stdenv.isDarwin then
+            if pkgs.stdenv.hostPlatform.isDarwin then
               "/etc/nix-darwin/.dotfiles#mba"
             else
               "/etc/nixos/.dotfiles#sliceanddice"
           );
         }
-        (lib.optionalAttrs (!pkgs.stdenv.isDarwin) {
+        (lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
           NH_OS_FLAKE = lib.mkDefault "/etc/nixos/.dotfiles#sliceanddice";
         })
       ];
-
-      # Seed live Starship path until first appearance apply (STARSHIP_CONFIG).
-      # Own text (do not reference programs.starship's xdg file — it may be .source).
-      xdg.configFile."dendritic/starship.toml" = {
-        force = true;
-        text =
-          let
-            toml = pkgs.formats.toml { };
-          in
-          builtins.readFile (toml.generate "starship-seed.toml" config.programs.starship.settings);
-      };
 
       # Yazi: `y` wrapper lives in programs.zsh.initContent (not HM's stock
       # snippet) so cwd-file NUL handling works with zoxide-as-cd. Pin
@@ -518,7 +497,6 @@
       # Own the theme (not stylix.targets.yazi): wallpaper rotation hot-writes
       # ~/.config/yazi/theme.toml from ~/.colors.toml via dendritic-appearance,
       # same pattern as Ghostty's dendritic-wallpaper theme.
-      stylix.targets.yazi.enable = lib.mkForce false;
 
       programs.yazi = {
         enable = true;
@@ -534,7 +512,8 @@
         # Seed until first wallpaper apply (matches live colors.toml palette).
         theme =
           let
-            c = config.lib.stylix.colors.withHashtag;
+            palette = import ./_default-palette.nix { inherit lib; };
+            c = palette.withHashtag;
           in
           {
             mgr = {

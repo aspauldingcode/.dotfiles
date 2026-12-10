@@ -35,7 +35,7 @@
 
       imports = [ ./_vscode-common.nix ];
 
-      config = lib.mkIf (cfg.enable && pkgs.stdenv.isLinux) {
+      config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
         home.packages = [
           traePkg
           # Upstream ships only a 1024² pixmap; fuzzel needs hicolor sizes.

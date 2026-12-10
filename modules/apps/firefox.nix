@@ -31,16 +31,20 @@ let
         # single declarative `Profiles/default` profile with Locked=1.
         home.activation.setupFirefoxProfile =
           let
-            ffDir = if pkgs.stdenv.isDarwin then "Library/Application Support/Firefox" else ".mozilla/firefox";
+            ffDir =
+              if pkgs.stdenv.hostPlatform.isDarwin then
+                "Library/Application Support/Firefox"
+              else
+                ".mozilla/firefox";
             profilePath = "Profiles/default";
             packageInstallDir =
-              if pkgs.stdenv.isDarwin then
+              if pkgs.stdenv.hostPlatform.isDarwin then
                 "${config.programs.firefox.package}/Applications/Firefox.app/Contents/MacOS"
               else
                 "${config.programs.firefox.package}/bin";
             packageInstallHash = pathInstallHash packageInstallDir;
             overlayInstallHash =
-              if pkgs.stdenv.isDarwin then
+              if pkgs.stdenv.hostPlatform.isDarwin then
                 pathInstallHash "${(inputs.firefox-darwin.overlay pkgs pkgs).firefox-bin}/Applications/Firefox.app/Contents/MacOS"
               else
                 "";
@@ -73,7 +77,7 @@ let
                         printf '%s\n' "$_hash" >> "$_hashesFile"
                       done
 
-                      ${lib.optionalString pkgs.stdenv.isDarwin ''
+                      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
                         # HM app bundle: hash both the user-facing path and the store target.
                         _ffApp="$HOME/Applications/Home Manager Apps/Firefox.app"
                         if [ -e "$_ffApp" ]; then
@@ -124,9 +128,10 @@ let
           # Avoid forcing Linux Firefox builds from a Darwin builder for the embedded microvm.
           # Native Linux/NixOS systems still get the declarative Firefox setup.
           enable =
-            pkgs.stdenv.isDarwin || (pkgs.stdenv.buildPlatform.system == pkgs.stdenv.hostPlatform.system);
+            pkgs.stdenv.hostPlatform.isDarwin
+            || (pkgs.stdenv.buildPlatform.system == pkgs.stdenv.hostPlatform.system);
           package =
-            if pkgs.stdenv.isDarwin then
+            if pkgs.stdenv.hostPlatform.isDarwin then
               pkgs.firefox-bin.overrideAttrs (old: {
                 src = (inputs.firefox-darwin.overlay pkgs pkgs).firefox-bin.src;
               })
@@ -141,7 +146,10 @@ let
           # stay on the legacy `.mozilla/firefox` (matching the activation
           # script's `ffDir`) and set it explicitly to silence the warning.
           configPath =
-            if pkgs.stdenv.isDarwin then "Library/Application Support/Firefox" else ".mozilla/firefox";
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              "Library/Application Support/Firefox"
+            else
+              ".mozilla/firefox";
 
           profiles.default = {
             id = 0;
@@ -211,7 +219,7 @@ let
             # extension is useful only on Darwin. Force-installed via
             # Firefox enterprise policy, the same way every other extension
             # in this profile is delivered.
-            // lib.optionalAttrs pkgs.stdenv.isDarwin {
+            // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
               "password-manager-firefox-extension@apple.com" = {
                 installation_mode = "force_installed";
                 install_url = "https://addons.mozilla.org/firefox/downloads/latest/icloud-passwords/latest.xpi";
@@ -224,7 +232,7 @@ let
         # local bundle. HM usually symlinks into /nix/store; those bundles are
         # already adhoc-signed at build time and `--deep` re-signing fails on
         # read-only store Mach-O (e.g. XUL, stale `.firefox-old` backups).
-        home.activation.signFirefoxApp = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.signFirefoxApp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "linkGeneration" ] ''
             _ffApp="$HOME/Applications/Home Manager Apps/Firefox.app"
             if [ ! -e "$_ffApp" ]; then

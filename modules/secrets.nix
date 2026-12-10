@@ -1,7 +1,7 @@
 # Dendritic sops-nix feature.
 #
 # Single-class HM-only export because every consumer in this repo (see
-# `modules/editor.nix` openai_api_key) lives in the home-manager class.
+# e.g. `modules/apps/chatgpt-cli.nix`) lives in the home-manager class.
 #
 # Unlock strategy (preferred):
 #   GitHub private age master → secrets-bootstrap → age keys file → sops → GPG → pass
@@ -19,7 +19,7 @@
     let
       cfg = config.dendritic.secrets;
       ageKeyDir =
-        if pkgs.stdenv.isDarwin then
+        if pkgs.stdenv.hostPlatform.isDarwin then
           "${config.home.homeDirectory}/Library/Application Support/sops/age"
         else
           "${config.xdg.configHome}/sops/age";
@@ -123,7 +123,7 @@
                 export AGE_MASTER_REPO=${lib.escapeShellArg cfg.bootstrap.repo}
                 export AGE_MASTER_PATH=${lib.escapeShellArg cfg.bootstrap.path}
                 export SOPS_AGE_KEY_FILE=${lib.escapeShellArg ageKeyFile}
-                exec bash ${../scripts/secrets-bootstrap.sh} "$@"
+                exec bash ${./pkgs/scripts/secrets-bootstrap.sh} "$@"
               '';
             })
           ];

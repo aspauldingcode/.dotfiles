@@ -1,3 +1,7 @@
+{ lib, ... }:
+let
+  palette = import ../_default-palette.nix { inherit lib; };
+in
 {
   # niri — scrollable-tiling Wayland compositor + rice (HM) and system
   # session (NixOS: programs.niri, greetd+gtkgreet or autologin, gtklock PAM).
@@ -19,13 +23,13 @@
     }:
     let
       cfg = config.dendritic.apps.niri;
-      wallpaper = config.stylix.image or null;
+      wallpaper = null;
       wallpaperFallback = if wallpaper == null then "" else toString wallpaper;
       # Same raster eye as HM gtklock so greetd/gtklock CSS stay aligned.
       greetRevealIcon =
         let
           svg = "${pkgs.adwaita-icon-theme}/share/icons/Adwaita/symbolic/actions/view-reveal-symbolic.svg";
-          accent = config.lib.stylix.colors.withHashtag.base0D;
+          accent = palette.withHashtag.base0D;
         in
         pkgs.runCommand "gtkgreet-reveal-eye.png"
           {
@@ -41,33 +45,19 @@
             rm -f "$out.tmp.png"
           '';
       # Prefer declarative dendritic profile photo when enabled.
-      authAvatar =
-        if (config.dendritic.profilePhoto.enable or false) then
-          pkgs.runCommand "dendritic-auth-profile.jpg"
-            {
-              nativeBuildInputs = [ pkgs.imagemagick ];
-              src = config.dendritic.profilePhoto.source;
-            }
-            ''
-              magick "$src" \
-                -auto-orient -resize '512x512^' -gravity center -extent 512x512 \
-                -strip -quality 92 JPEG:"$out"
-            ''
-        else
-          null;
+      authAvatar = null;
       # Runtime wallpaper placeholders — filled by gtkgreet-auth from desktop current.
       authCss = import ../_gtk-auth-style.nix {
         inherit lib pkgs;
-        colors = config.lib.stylix.colors;
+        colors = palette.colors;
         revealIcon = greetRevealIcon;
-        fontFamily = config.stylix.fonts.sansSerif.name or "Inter";
+        fontFamily = palette.fonts.sansSerif.name;
         runtimeWallpaper = true;
         wallpaper = null;
         avatar = authAvatar;
       };
       gtkgreetStyleTemplate = pkgs.writeText "gtkgreet-style.template.css" authCss;
       gtkgreet = pkgs.gtkgreet;
-      appearanceBin = lib.getExe (pkgs.callPackage ./dendritic-appearance/_package.nix { });
       gtkgreetAuth = pkgs.writeShellScript "gtkgreet-auth" ''
         set -euo pipefail
         runtime="''${XDG_RUNTIME_DIR:-/tmp}"
@@ -76,11 +66,6 @@
         blur=""
         if [ -r /var/lib/dendritic/auth/current.tsv ]; then
           IFS=$'\t' read -r image blur < /var/lib/dendritic/auth/current.tsv || true
-        fi
-        if [ -z "''${image:-}" ] || [ ! -f "$image" ]; then
-          if paths="$(${appearanceBin} wallpaper auth-path 2>/dev/null | ${pkgs.coreutils}/bin/tail -n1)"; then
-            IFS=$'\t' read -r image blur <<< "$paths" || true
-          fi
         fi
         if [ -z "''${image:-}" ] || [ ! -f "$image" ]; then
           image=${lib.escapeShellArg wallpaperFallback}
@@ -228,8 +213,8 @@
     }:
     let
       cfg = config.dendritic.apps.niri;
-      c = config.lib.stylix.colors.withHashtag;
-      wallpaper = config.stylix.image or null;
+      c = palette.withHashtag;
+      wallpaper = null;
       # Cycle Sword keyboard backlight via HID tool (never EC / msi-ec LED).
       # Exit 2 = no HID device yet (Windows factory path); soft-fail for keybinds.
       kbdBacklightCycle = pkgs.writeShellScript "kbd-backlight-cycle" ''
@@ -320,7 +305,7 @@
       gtklockRevealIcon =
         let
           svg = "${pkgs.adwaita-icon-theme}/share/icons/Adwaita/symbolic/actions/view-reveal-symbolic.svg";
-          accent = config.lib.stylix.colors.withHashtag.base0D;
+          accent = palette.withHashtag.base0D;
         in
         pkgs.runCommand "gtklock-reveal-eye.png"
           {
@@ -336,25 +321,12 @@
             magick "$out.tmp.png" -fill ${lib.escapeShellArg accent} -colorize 100 PNG32:"$out"
             rm -f "$out.tmp.png"
           '';
-      authAvatar =
-        if (config.dendritic.profilePhoto.enable or false) then
-          pkgs.runCommand "dendritic-auth-profile.jpg"
-            {
-              nativeBuildInputs = [ pkgs.imagemagick ];
-              src = config.dendritic.profilePhoto.source;
-            }
-            ''
-              magick "$src" \
-                -auto-orient -resize '512x512^' -gravity center -extent 512x512 \
-                -strip -quality 92 JPEG:"$out"
-            ''
-        else
-          null;
+      authAvatar = null;
       authCss = import ../_gtk-auth-style.nix {
         inherit lib pkgs;
-        colors = config.lib.stylix.colors;
+        colors = palette.colors;
         revealIcon = gtklockRevealIcon;
-        fontFamily = config.stylix.fonts.sansSerif.name or "Inter";
+        fontFamily = palette.fonts.sansSerif.name;
         # Wallpaper injected at lock time = desktop current (1:1).
         runtimeWallpaper = true;
         wallpaper = null;
@@ -369,7 +341,6 @@
       gtklockTimeFmt = "%-I:%M %p";
       gtklockDateFmt = "%A, %B %-d";
       gtklockClockArgs = "-t ${lib.escapeShellArg gtklockTimeFmt} -D ${lib.escapeShellArg gtklockDateFmt}";
-      appearanceBin = lib.getExe (pkgs.callPackage ./dendritic-appearance/_package.nix { });
       wallpaperFallback = if wallpaper == null then "" else toString wallpaper;
       # Shared CSS/wallpaper prep for gtklock (timeout lock + before-sleep).
       # Prints css path on stdout; sets XDG_* in the calling shell via eval-friendly
@@ -385,11 +356,6 @@
         blur=""
         if [ -r /var/lib/dendritic/auth/current.tsv ]; then
           IFS=$'\t' read -r image blur < /var/lib/dendritic/auth/current.tsv || true
-        fi
-        if [ -z "''${image:-}" ] || [ ! -f "$image" ]; then
-          if paths="$(${appearanceBin} wallpaper auth-path 2>/dev/null | ${pkgs.coreutils}/bin/tail -n1)"; then
-            IFS=$'\t' read -r image blur <<< "$paths" || true
-          fi
         fi
         if [ -z "''${image:-}" ] || [ ! -f "$image" ]; then
           image=${lib.escapeShellArg wallpaperFallback}
@@ -870,7 +836,6 @@
         # Let Stylix inject the base16 @define-color vars + fonts, but not its
         # stock CSS; we ship our own design (appended via mkAfter so it lands
         # after Stylix's color definitions).
-        stylix.targets.waybar.addCss = false;
 
         # FreeType stem-darkening (linux-desktop.nix) must reach the waybar
         # unit even if import-environment races session start — pango/cairo
@@ -915,7 +880,6 @@
             # Network: nm-applet in tray only (no waybar network / iwgtk indicator).
             modules-right = [
               "tray"
-              "custom/appearance"
               "custom/power"
               "backlight"
               "pulseaudio"
@@ -1026,16 +990,9 @@
             tray = {
               spacing = 6;
             };
-            "custom/appearance" = {
-              exec = "${lib.getExe (pkgs.callPackage ./dendritic-appearance/_package.nix { })} status --waybar";
-              return-type = "json";
-              interval = 5;
-              on-click = "dendritic-appearance toggle";
-              on-click-right = "dendritic-appearance apply --wallpaper next";
-            };
             "custom/gpu" = {
               exec = pkgs.writeShellScript "waybar-gpu" ''
-                exec ${pkgs.python3}/bin/python3 ${../../scripts/waybar-gpu.py}
+                exec ${pkgs.python3}/bin/python3 ${../pkgs/scripts/waybar-gpu.py}
               '';
               return-type = "json";
               interval = 2;
@@ -1109,9 +1066,9 @@
               # Same face as Ghostty (`font-family = Maple Mono NF` / Stylix
               # monospace). Size stays desktop pt so the compact bar does not
               # jump if terminal pt differs. Snowflake keeps a symbol fallback.
-              fontSans = config.stylix.fonts.sansSerif.name;
-              fontMono = config.stylix.fonts.monospace.name;
-              fontDesktopPt = toString config.stylix.fonts.sizes.desktop;
+              fontSans = palette.fonts.sansSerif.name;
+              fontMono = palette.fonts.monospace.name;
+              fontDesktopPt = toString palette.fonts.sizes.desktop;
             in
             lib.mkAfter ''
               /* Module text = terminal mono. pt tracks output scale. */
@@ -1486,13 +1443,6 @@
           spawn-at-startup "dendritic-retina-scale"
           spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
           spawn-at-startup "sh" "-c" "wl-paste --watch cliphist store"
-          // When dendritic.wallpaper manages the desktop, its apply script owns
-          // swaybg (daily cycle). Otherwise fall back to stylix.image.
-          ${lib.optionalString (
-            wallpaper != null && !(config.dendritic.wallpaper.enable or false)
-          ) ''spawn-at-startup "swaybg" "-i" "${wallpaper}" "-m" "fill"''}
-          ${lib.optionalString (config.dendritic.wallpaper.enable or false
-          ) ''spawn-at-startup "dendritic-appearance" "wallpaper" "daily"''}
 
           // Wayland only. `off` stops niri from creating an X11 socket, exporting
           // DISPLAY, or spawning xwayland-satellite when an X client connects.

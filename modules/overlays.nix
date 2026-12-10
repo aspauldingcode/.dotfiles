@@ -4,7 +4,7 @@
 }:
 
 {
-  # Every dendritic NixOS/Darwin host gets the same overlay (phoon, zed,
+  # Every dendritic NixOS/Darwin host gets the same overlay (zed,
   # vesktop, …). Hosts that already list it are concatenated, not replaced.
   flake.modules.nixos.dendritic.nixpkgs.overlays = [ inputs.self.overlays.default ];
   flake.modules.darwin.dendritic.nixpkgs.overlays = [ inputs.self.overlays.default ];
@@ -16,22 +16,19 @@
         system = prev.stdenv.hostPlatform.system;
         config.allowUnfree = true;
       };
-      # 2026.2 JetBrains DMGs are LZFSE/lzvn; nixpkgs `undmg` cannot unpack
-      # them (empty unpackPhase, builder exit 1). 7zz can.
-      unpackJetbrainsLzfseDmg =
-        pkg:
-        pkg.overrideAttrs (_old: {
-          nativeBuildInputs = [ final._7zz ];
-          unpackPhase = ''
-            runHook preUnpack
-            7zz x -y -snld "$src"
-            shopt -s nullglob
-            for app in */*.app; do
-              mv "$app" .
-            done
-            runHook postUnpack
-          '';
-        });
+
+      # nixos-26.05 and nixpkgs-unstable throw on `pkgs.brave` between the Nov
+      # 2026 drop and channel propagation of the re-add (NixOS/nixpkgs@f9b44bb).
+      bravePinPkgs =
+        import
+          (builtins.fetchTarball {
+            url = "https://github.com/NixOS/nixpkgs/archive/f9b44bb14af83919dd3e79a01a97330d550ab0c3.tar.gz";
+            sha256 = "sha256-tveSQ3FAYnTy6RG9uvnX0v33+VTTUgovPAd3g7k1tGs=";
+          })
+          {
+            system = prev.stdenv.hostPlatform.system;
+            config = prev.config;
+          };
     in
     {
       # NOTE: the pipx 26.05 checkPhase fix lives in modules/python.nix (where
@@ -48,108 +45,58 @@
       # Stdio WWN-MCP (RAG); also installed via programs.wwn-mcp.
       wwn-mcp = inputs.wwn-mcp.packages.${prev.stdenv.hostPlatform.system}.default;
 
-      # Host-native `phoon` CLI from Wawona/wwn-phoon-rs.
-      # GH tip (8feacf8) exposes phoon-macos / phoon-linux, not `phoon`.
-      phoon =
-        let
-          wwnPhoon = inputs.wwn-phoon-rs.packages.${prev.stdenv.hostPlatform.system};
-        in
-        if prev.stdenv.hostPlatform.isDarwin then
-          wwnPhoon.phoon-macos or wwnPhoon.phoon
-        else
-          wwnPhoon.phoon-linux or wwnPhoon.phoon;
+      posit-edit = inputs.posit-edit.packages.${prev.stdenv.hostPlatform.system}.default;
 
       code-cursor = unstable.code-cursor;
       # nixpkgs renamed antigravity → antigravity-ide (2.x, Antigravity IDE.app).
       antigravity-ide = unstable.antigravity-ide;
       antigravity-ide-fhs =
-        if prev.stdenv.isLinux then unstable.antigravity-ide-fhs else unstable.antigravity-ide;
+        if prev.stdenv.hostPlatform.isLinux then unstable.antigravity-ide-fhs else unstable.antigravity-ide;
       antigravity = final.antigravity-ide;
       antigravity-fhs = final.antigravity-ide-fhs;
       zed-editor = unstable.zed-editor;
-      zed-editor-fhs = if prev.stdenv.isLinux then unstable.zed-editor-fhs else unstable.zed-editor;
+      zed-editor-fhs =
+        if prev.stdenv.hostPlatform.isLinux then unstable.zed-editor-fhs else unstable.zed-editor;
       spotify = unstable.spotify;
       vesktop = unstable.vesktop;
       firefox = unstable.firefox;
 
-      # mas 7.x (JSON CLI, App Store management) — programs.mas needs this;
-      # 26.05 still ships 6.x.
+      # Prefer current mas from unstable when 26.11 lags.
       mas = unstable.mas;
 
-      # macos-instantview 3.24R0004 ([nixpkgs#530053](https://github.com/NixOS/nixpkgs/pull/530053))
-      # — 26.05 still has 3.22R0002 (broken Applications symlink + shebang
-      # fixup). Pull upstream, then strip quarantine/macl so a fresh
-      # build is GC-deletable until Launch Services re-stamps macl
-      # (stripped again on darwin activation — see apps/instantview.nix).
-      macos-instantview = unstable.macos-instantview.overrideAttrs (old: {
-        postFixup = (old.postFixup or "") + ''
-          if [ -d "$out/Applications" ]; then
-            /usr/bin/xattr -cr "$out/Applications" 2>/dev/null || true
-          fi
-        '';
+      # Determinate Nix emits activity/result types (e.g. 10113/10111) that
+      # stock nom 2.2.0 on 26.05 rejects → `ParseNixJSONMessageError` spam in
+      # `nh` (nix-output-monitor). Unstable carries nixpkgs#576147 / nom#321.
+      nix-output-monitor = unstable.nix-output-monitor;
+
+      # 26.05 pins Toolbox 3.1.0 whose JetBrains CDN URL 404s; unstable has
+      # a current release on download.jetbrains.com.
+      jetbrains-toolbox = unstable.jetbrains-toolbox;
+
+      brave = bravePinPkgs.brave;
+      brave-origin = bravePinPkgs.brave-origin;
+
+      # VS Code 1.144+ on Darwin ships ripgrep under node_modules.asar.unpacked;
+      # nixpkgs postPatch still chmods the legacy node_modules path (build fails).
+      vscode = prev.vscode.overrideAttrs (old: {
+        postPatch =
+          if prev.stdenv.hostPlatform.isDarwin then
+            ''
+              rg=""
+              for cand in \
+                Contents/Resources/app/node_modules/@vscode/ripgrep/bin/rg \
+                Contents/Resources/app/node_modules.asar.unpacked/@vscode/ripgrep/bin/rg
+              do
+                if [ -f "$cand" ]; then rg="$cand"; break; fi
+              done
+              if [ -n "$rg" ]; then chmod +x "$rg"; fi
+            ''
+          else
+            (old.postPatch or "");
       });
 
-      jetbrains =
-        prev.jetbrains
-        // prev.lib.optionalAttrs prev.stdenv.isDarwin {
-          idea = unpackJetbrainsLzfseDmg prev.jetbrains.idea;
-        };
-
-      # ── vimPlugins.blink-cmp: patch upstream "No fuzzy matching
-      # library found!" false-positive on Nix ─────────────────────
-      #
-      # blink.cmp 1.8.0 (and current `main` as of 2026-05) ships a
-      # `lua/blink/cmp/fuzzy/download/git.lua` whose `get_tag` and
-      # `get_sha` functions are missing a `return` statement after
-      # the early-exit `resolve()` call:
-      #
-      #   local repo_dir = vim.fs.root(files.root_dir, '.git')
-      #   if not repo_dir then resolve() end   -- <- missing `return`
-      #   vim.system({ ..., vim.fs.joinpath(repo_dir, '.git'), ... })
-      #
-      # On every other distribution the plugin lives somewhere
-      # inside the user's `~/.config/nvim/lazy/...` tree, which is
-      # almost always rooted under a `.git` somewhere up the chain,
-      # so `vim.fs.root(...)` returns non-nil and the missing-return
-      # is irrelevant. On Nix the plugin lives in
-      # `/nix/store/...-vimplugin-blink.cmp/`, which has no `.git`
-      # ancestor — `vim.fs.root(...)` returns nil, control falls
-      # through to `vim.fs.joinpath(nil, '.git')`, that throws,
-      # the async chain falls back to the Lua matcher despite the
-      # perfectly-functional prebuilt Rust .dylib that nixpkgs
-      # already symlinked into the plugin's `target/release/`. The
-      # `[blink.cmp] No fuzzy matching library found! …` message
-      # gets pushed onto `vim.api.nvim_echo`'s queue, drained on
-      # the next `UIEnter` event, and surfaces on every interactive
-      # nvim startup — a Nix-only false positive that no amount of
-      # `fuzzy.implementation` / `prebuilt_binaries.download` knob
-      # twiddling can suppress, because the warning fires inside
-      # the success path's first `:map` BEFORE the implementation
-      # config gets consulted.
-      #
-      # The fix is a 2-line `return` after each `resolve()`. We
-      # apply it via `substituteInPlace` in `postPatch`; both
-      # call sites have identical surrounding text so a single
-      # `--replace-fail` invocation patches them both. If a future
-      # upstream release fixes this itself, our `--replace-fail`
-      # will hard-fail at build time and we'll know to drop this
-      # override.
-      vimPlugins = prev.vimPlugins // {
-        blink-cmp = prev.vimPlugins.blink-cmp.overrideAttrs (old: {
-          postPatch = (old.postPatch or "") + ''
-            gitlua=lua/blink/cmp/fuzzy/download/git.lua
-            if [ -f "$gitlua" ] && grep -q 'if not repo_dir then resolve() end$' "$gitlua"; then
-              substituteInPlace "$gitlua" \
-                --replace-fail \
-                  'if not repo_dir then resolve() end' \
-                  'if not repo_dir then resolve(); return end'
-            fi
-          '';
-        });
-      };
-
       beeper =
-        if prev.stdenv.isDarwin then
+        if prev.stdenv.hostPlatform.isDarwin then
           let
             pname = "beeper";
             version = "4.2.770";
@@ -196,104 +143,5 @@
           }
         else
           unstable.beeper;
-
-      # ── Wallpaper Tools ──────────────────────────────────────────
-      # Native Tahoe WallpaperAgent apply (Show on all Spaces + catalog).
-      macos-wallpaper-daemon-rse =
-        if prev.stdenv.isDarwin then
-          prev.callPackage ./pkgs/_macos-wallpaper-daemon-rse.nix {
-            src = inputs.macos-wallpaper-daemon-rse;
-            generated = prev.swiftpm2nix.helpers ./macos-wallpaper-daemon-rse-deps;
-          }
-        else
-          null;
-
-      # Sindre Sorhus's wallpaper CLI for macOS (compiled from upstream)
-      macos-wallpaper =
-        if prev.stdenv.isDarwin then
-          let
-            # We manually provide the dependency resolution to bypass network limitations
-            # and we use only swift-argument-parser because we patch out SQLite.
-            generated = prev.swiftpm2nix.helpers ./macos-wallpaper-deps;
-          in
-          prev.stdenv.mkDerivation rec {
-            pname = "macos-wallpaper";
-            version = "2.3.4";
-
-            src = prev.fetchFromGitHub {
-              owner = "sindresorhus";
-              repo = "macos-wallpaper";
-              rev = "v${version}";
-              hash = "sha256-n4+NdfphU3Z4Gt9Cjv/wNgdnQbEjTJixicPTqTKIuMQ=";
-            };
-
-            nativeBuildInputs = [
-              prev.swift
-              prev.swiftpm
-            ];
-            buildInputs = [ prev.apple-sdk ];
-
-            postPatch = ''
-                        # Patch Package.swift to remove SQLite and set swift-tools-version to 5.10
-                        cat > Package.swift <<'EOF'
-              // swift-tools-version:5.10
-              import PackageDescription
-
-              let package = Package(
-              	name: "Wallpaper",
-              	platforms: [
-              		.macOS(.v10_13)
-              	],
-              	products: [
-              		.executable(
-              			name: "wallpaper",
-              			targets: ["WallpaperCLI"]
-              		),
-              		.library(
-              			name: "Wallpaper",
-              			targets: ["Wallpaper"]
-              		),
-              	],
-              	dependencies: [
-              		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0")
-              	],
-              	targets: [
-              		.executableTarget(
-              			name: "WallpaperCLI",
-              			dependencies: [
-              				"Wallpaper",
-              				.product(name: "ArgumentParser", package: "swift-argument-parser")
-              			]
-              		),
-              		.target(
-              			name: "Wallpaper",
-              			dependencies: []
-              		)
-              	]
-              )
-              EOF
-                        sed -i '/import SQLite/d' Sources/wallpaper/Wallpaper.swift
-                        sed -i '/typealias Expression/d' Sources/wallpaper/Wallpaper.swift
-                        sed -i '/private static func getFromDirectory/,/^\t}/c\
-              \tprivate static func getFromDirectory(_ url: URL) throws -> URL {\n\t\treturn url\n\t}' Sources/wallpaper/Wallpaper.swift
-                        sed -i 's/@retroactive //g' Sources/WallpaperCLI/Utilities.swift || true
-                        sed -i 's/@retroactive //g' Sources/WallpaperCLI/Wallpaper.swift || true
-            '';
-
-            configurePhase = generated.configure;
-
-            buildPhase = ''
-              export HOME=$TMPDIR
-              swift build --configuration release
-            '';
-
-            installPhase = ''
-              binPath="$(swiftpmBinPath)"
-              mkdir -p $out/bin
-              cp $binPath/wallpaper $out/bin/
-            '';
-          }
-        else
-          null;
     };
 }

@@ -8,7 +8,7 @@
     }:
     let
       cfg = config.dendritic.apps.zed;
-      zedPkg = if pkgs.stdenv.isLinux then pkgs.zed-editor-fhs else pkgs.zed-editor;
+      zedPkg = if pkgs.stdenv.hostPlatform.isLinux then pkgs.zed-editor-fhs else pkgs.zed-editor;
       agent = cfg.localAgent;
       # Plain attrs for toJSON — avoid mkIf inside nested settings.
       localAgentSettings =
@@ -76,7 +76,6 @@
         localAgent = {
           enable = lib.mkEnableOption ''
             Declarative Zed Agent → local LLM provider (llama.cpp or Ollama).
-            Pair with dendritic.local-ai.llamaCpp.enable (system) for :8080.
             Forces agent profile "local" with enable_all_context_servers=false
             so MCP tool schemas do not exceed small local context windows.
           '';
@@ -147,7 +146,7 @@
         };
 
         # HM writes ~/.config/zed; macOS Zed reads Application Support.
-        home.file = lib.optionalAttrs pkgs.stdenv.isDarwin {
+        home.file = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
           "Library/Application Support/Zed/settings.json" = {
             force = true;
             text = builtins.toJSON config.programs.zed-editor.userSettings;

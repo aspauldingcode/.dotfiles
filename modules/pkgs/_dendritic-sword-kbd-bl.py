@@ -63,7 +63,7 @@ def open_device():
             d.open(vid, pid)
             d.set_nonblocking(1)
             return d, vid, pid
-        except Exception:
+        except Exception:  # noqa: BLE001, S112
             continue
     return None, None, None
 

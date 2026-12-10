@@ -40,8 +40,8 @@
           set -euo pipefail
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-          export OAUTH_SERVER_PY=${../../scripts/gcloud-oauth-server.py}
-          exec bash ${../../scripts/gcloud-mint-token.sh} "$@"
+          export OAUTH_SERVER_PY=${../pkgs/scripts/gcloud-oauth-server.py}
+          exec bash ${../pkgs/scripts/gcloud-mint-token.sh} "$@"
         '';
       };
       bootstrapBin = pkgs.writeShellApplication {
@@ -60,8 +60,8 @@
           set -euo pipefail
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-          export OAUTH_SERVER_PY=${../../scripts/gcloud-oauth-server.py}
-          exec bash ${../../scripts/pass-gcloud-bootstrap.sh} "$@"
+          export OAUTH_SERVER_PY=${../pkgs/scripts/gcloud-oauth-server.py}
+          exec bash ${../pkgs/scripts/pass-gcloud-bootstrap.sh} "$@"
         '';
       };
       passPath = lib.makeBinPath [

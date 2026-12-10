@@ -47,7 +47,7 @@
           set -euo pipefail
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
           export FLAKEHUB_ORG=${lib.escapeShellArg org}
-          exec bash ${../../scripts/flakehub-mint-token.sh} "$@"
+          exec bash ${../pkgs/scripts/flakehub-mint-token.sh} "$@"
         '';
       };
       rotateCliAuth = pkgs.writeShellApplication {
@@ -55,6 +55,7 @@
         runtimeInputs = with pkgs; [
           coreutils
           curl
+          gawk
           gnugrep
           gnupg
           git
@@ -79,7 +80,7 @@
             text = ''
               set -euo pipefail
               export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
-              exec bash ${../../scripts/github-app-mint-token.sh} "$@"
+              exec bash ${../pkgs/scripts/github-app-mint-token.sh} "$@"
             '';
           })
           (pkgs.writeShellApplication {
@@ -98,8 +99,8 @@
               set -euo pipefail
               export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
               export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-              export OAUTH_SERVER_PY=${../../scripts/gcloud-oauth-server.py}
-              exec bash ${../../scripts/gcloud-mint-token.sh} "$@"
+              export OAUTH_SERVER_PY=${../pkgs/scripts/gcloud-oauth-server.py}
+              exec bash ${../pkgs/scripts/gcloud-mint-token.sh} "$@"
             '';
           })
           (pkgs.writeShellApplication {
@@ -118,7 +119,7 @@
               set -euo pipefail
               export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
               export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-              exec bash ${../../scripts/vercel-mint-token.sh} "$@"
+              exec bash ${../pkgs/scripts/vercel-mint-token.sh} "$@"
             '';
           })
         ];
@@ -128,8 +129,8 @@
           export FLAKEHUB_ORG=${lib.escapeShellArg org}
           # Live checkout (writable); never bake flake source via toString (strips context).
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-          export OAUTH_SERVER_PY=${../../scripts/gcloud-oauth-server.py}
-          exec bash ${../../scripts/pass-rotate-cli-auth.sh} "$@"
+          export OAUTH_SERVER_PY=${../pkgs/scripts/gcloud-oauth-server.py}
+          exec bash ${../pkgs/scripts/pass-rotate-cli-auth.sh} "$@"
         '';
       };
       passFlakehubBootstrap = pkgs.writeShellApplication {
@@ -149,7 +150,7 @@
           export PASSWORD_STORE_DIR=${lib.escapeShellArg storeDir}
           export FLAKEHUB_ORG=${lib.escapeShellArg org}
           export DOTFILES_ROOT="''${DOTFILES_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
-          exec bash ${../../scripts/pass-flakehub-bootstrap.sh} "$@"
+          exec bash ${../pkgs/scripts/pass-flakehub-bootstrap.sh} "$@"
         '';
       };
       autoRotateCmd = pkgs.writeShellScriptBin "pass-rotate-cli-auth-auto" ''
@@ -266,7 +267,7 @@
         );
 
         launchd.agents.pass-rotate-cli-auth =
-          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.isDarwin)
+          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.hostPlatform.isDarwin)
             {
               enable = true;
               config = {
@@ -299,7 +300,7 @@
             };
 
         systemd.user.services.pass-rotate-cli-auth =
-          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.isLinux)
+          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.hostPlatform.isLinux)
             {
               Unit.Description = "Auto-rotate FlakeHub / GitHub / gcloud / vercel CLI tokens in pass";
               Service = {
@@ -317,7 +318,7 @@
               };
             };
         systemd.user.timers.pass-rotate-cli-auth =
-          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.isLinux)
+          lib.mkIf (passCfg.enable && cfg.autoRotate.enable && pkgs.stdenv.hostPlatform.isLinux)
             {
               Unit.Description = "Weekly CLI auth token rotation check";
               Timer = {

@@ -68,20 +68,8 @@ pub fn gpg_preset() -> Result<()> {
     run_script_env("DENDRITIC_GPG_PRESET", "gpg-preset-from-sops", &[])
 }
 
-pub fn fleet_heartbeat() -> Result<()> {
-    run_script_env("DENDRITIC_FLEET_HEARTBEAT", "fleet-heartbeat", &[])
-}
-
 pub fn wifi_ensure() -> Result<()> {
     run_bin("dendritic-wifi-ensure", &[])
-}
-
-pub fn eduroam_ensure() -> Result<()> {
-    run_bin("dendritic-eduroam-ensure", &[])
-}
-
-pub fn eduroam_rotate() -> Result<()> {
-    run_bin("dendritic-eduroam-rotate", &[])
 }
 
 pub fn auth_rotate(auto: bool, yes: bool, extra: &[String]) -> Result<()> {
@@ -95,29 +83,4 @@ pub fn auth_rotate(auto: bool, yes: bool, extra: &[String]) -> Result<()> {
     let owned: Vec<&str> = extra.iter().map(String::as_str).collect();
     args.extend(owned);
     run_bin("pass-rotate-cli-auth", &args)
-}
-
-pub fn android_converge() -> Result<()> {
-    run_script_env("DENDRITIC_ANDROID_CONVERGE", "android-converge", &[])
-}
-
-pub fn tray_collect() -> Result<()> {
-    run_script_env("DENDRITIC_TRAY_COLLECT", "dendritic-tray-collect", &[])
-}
-
-pub fn tray_sync() -> Result<()> {
-    run_script_env("DENDRITIC_TRAY_SYNC", "dendritic-tray-sync", &[])
-}
-
-pub fn tray_switch_peer() -> Result<()> {
-    run_script_env("DENDRITIC_TRAY_SWITCH_PEER", "dendritic-tray-switch-peer", &[])
-}
-
-pub fn tray_connect_device(args: &[String]) -> Result<()> {
-    let owned: Vec<&str> = args.iter().map(String::as_str).collect();
-    run_script_env(
-        "DENDRITIC_TRAY_CONNECT_DEVICE",
-        "dendritic-connect-device",
-        &owned,
-    )
 }

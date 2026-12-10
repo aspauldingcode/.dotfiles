@@ -10,9 +10,7 @@
   #
   # The secret is declared here so this module is self-contained —
   # `sops.secrets.openai_api_key = { }` is set-merged across every
-  # consumer (`modules/editor.nix` declares the same value for the
-  # Nixvim/CodeCompanion adapter), so nothing breaks if one of the
-  # consumers is later removed.
+  # consumer), so nothing breaks if another module also uses the key.
   flake.modules.homeManager.dendritic =
     { pkgs, config, ... }:
     let

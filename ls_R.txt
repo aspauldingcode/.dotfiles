@@ -26,7 +26,6 @@ ansible-nix.txt
 awesome-nix.md
 cursor_configure.txt
 dentric_nix.md
-eduroam_wifi_asahi.txt
 java_install_location_symlink.txt
 java_lsp.txt
 microvms.txt

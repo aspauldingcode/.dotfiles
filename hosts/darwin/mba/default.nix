@@ -28,10 +28,6 @@
         networking.hostName = "mba";
         system.stateVersion = 5;
         dendritic.macosSettings.enable = true;
-        dendritic.theme.variant = lib.mkDefault "dark";
-        dendritic.wallpaper.enable = true;
-        dendritic.profilePhoto.enable = true;
-
         system.defaults = lib.mkIf config.dendritic.macosSettings.enable {
           dock.show-recents = false;
           finder.AppleShowAllFiles = true;
@@ -39,39 +35,15 @@
           finder.ShowStatusBar = true;
         };
 
-        # Notify when nixos-26.05 (this flake's nixpkgs-darwin input) moves
-        # past the running system. Prometheus `nixpkgs-26.05-darwin` is a
-        # different commit stream than `nixos-26.05`.
+        # Community notifier (launchd): Prometheus channel tip vs running
+        # nixpkgs revision → terminal-notifier. Pair with dendritic.updateNotify.
         services.nixos-update-notify = {
           enable = true;
-          channel = "nixos-26.05";
+          channel = "nixos-26.11";
         };
 
         # Root helper: one-time trust for privileged ops (no osascript passwords).
         dendritic.helper.enable = true;
-
-        # Apple Screen Sharing (VNC :5900) + Bonjour `_rfb._tcp` (mba.local).
-        dendritic.apps.vnc.enable = true;
-
-        # WireGuard overlay ↔ sliceanddice (pass/SecretSpec keys; see docs/wireguard.md).
-        dendritic.wireguard.enable = true;
-
-        # OrbStack retired — no Linux guests on this Mac.
-        dendritic.apps.orbstack.enable = false;
-
-        # Local AI paused for disk cleanup — re-enable + switch to restore.
-        dendritic.local-ai.enable = false;
-        dendritic.local-ai.loadModels = [
-          "qwen2.5-coder:3b" # best overall (outperform)
-          "llama3.2:3b" # general / coding (outperform)
-          "gemma3:1b" # fastest
-          "llama3.2:1b" # ultra-light
-        ];
-        dendritic.local-ai.llamaCpp.enable = false;
-        dendritic.local-ai.llamaCpp.modelFile = "/Users/8amps/.cache/llama.cpp/models/qwen2.5-0.5b-instruct-q4_k_m.gguf";
-        dendritic.local-ai.llamaCpp.alias = "qwen2.5-0.5b";
-        dendritic.local-ai.llamaCpp.hfRepo = null;
-        dendritic.local-ai.llamaCpp.ctxSize = 8192;
 
         documentation.enable = lib.mkForce false;
         documentation.man.enable = lib.mkForce false;
@@ -198,19 +170,10 @@
     {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
+      # Force-replace conflicts: delete the live file, do not keep a .backup.
       home-manager.backupFileExtension = lib.mkForce "backup";
+      home-manager.backupCommand = lib.mkForce ''rm -f -- "$1"'';
 
-      # Stylix evaluates GNOME targets inside HM by default, which throws an
-      # evaluation error on nix-darwin because `services.displayManager.generic`
-      # doesn't exist. Disable it globally for all HM profiles.
-      home-manager.sharedModules = [
-        {
-          stylix.targets.gnome.enable = lib.mkForce false;
-        }
-        {
-          dendritic.theme.variant = lib.mkDefault config.dendritic.theme.variant;
-        }
-      ];
       home-manager.extraSpecialArgs = { inherit inputs; };
       home-manager.users."8amps" =
         {
@@ -256,9 +219,8 @@
 
           # ── Feature Toggles ─────────────────────────────────────────
           dendritic.apps.ghostty.enable = true;
-          dendritic.apps.antigravity.enable = true;
+          dendritic.apps.antigravity.enable = false;
           dendritic.apps.cursor.enable = true;
-          dendritic.apps.android-studio.enable = true;
           dendritic.apps.zed.enable = false;
           dendritic.apps.beeper.enable = false;
           dendritic.apps.jetbrains.enable = true;
@@ -269,37 +231,18 @@
           dendritic.apps.pass.enable = true;
           dendritic.apps.pass.fingerprint = "80AB4D8EFE29CE2ABD3BD0445C04154FC8950A8B";
           dendritic.wifi.enable = true;
-          dendritic.eduroam.enable = true;
           dendritic.ssh.enable = true;
-          dendritic.fleet.enable = true;
-          dendritic.fleet.hostId = "mba";
-          dendritic.fleet.dotfilesRoot = "/etc/nix-darwin/.dotfiles";
-          dendritic.mobile.enable = true;
-          # Always-on nix-android converge (shared with sliceanddice; phone lease).
-          dendritic.androidConverge.enable = true;
-          dendritic.wallpaper.enable = true;
-          dendritic.profilePhoto.enable = true;
           dendritic.helper.enable = true;
-          dendritic.apps.vnc.enable = true;
-          dendritic.apps.vnc.bonjourName = "mba";
-          dendritic.wireguard.enable = true;
-          dendritic.wireguard.peerId = "mba";
-          dendritic.apps.orbstack.enable = false;
-          dendritic.python.enable = false;
-
-          # Local AI paused for disk cleanup (matches darwin dendritic.local-ai).
-          dendritic.local-ai.enable = false;
-          dendritic.local-ai.defaultLocalModel = "qwen2.5-coder:3b";
-
-          # programs.zsh.shellAliases = {
-          #   microvm-run = "${inputs.self.nixosConfigurations.microvm.config.microvm.runner.vfkit}/bin/microvm-run";
-          # };
-
-          # ─────────────────────────────────────────────────────────────
+          dendritic.autoApply.enable = true;
+          dendritic.autoApply.host = "mba";
+          dendritic.autoApply.flakeRoot = "/etc/nix-darwin/.dotfiles";
+          dendritic.updateNotify.enable = true;
+          dendritic.updateNotify.channel = "nixos-26.11";
+          dendritic.python.enable = true;
         };
     }
 
-    # 5. Mac App Store — upstream programs.mas (nix-darwin master module)
+    # 5. Mac App Store — native programs.mas (nix-darwin 26.11+)
     {
       programs.mas = {
         enable = true;

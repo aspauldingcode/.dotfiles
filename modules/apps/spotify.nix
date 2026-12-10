@@ -10,39 +10,32 @@
     let
       cfg = config.dendritic.apps.spotify;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      tintedInject = pkgs.callPackage ./tinted-inject { };
-      isSupported = !(pkgs.stdenv.isLinux && pkgs.stdenv.isAarch64);
+      isSupported = !(pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform.isAarch64);
     in
     {
       imports = [ inputs.spicetify-nix.homeManagerModules.default ];
 
       options.dendritic.apps.spotify = {
-        enable = lib.mkEnableOption "Spotify via Spicetify + dendritic tint" // {
+        enable = lib.mkEnableOption "Spotify via Spicetify" // {
           default = true;
         };
       };
 
       config = lib.mkMerge [
-        # Native Spotify colors; LUT rewriter tints them (TintedBrowse).
-        { stylix.targets.spicetify.enable = lib.mkForce false; }
         (lib.mkIf (cfg.enable && isSupported) {
           programs.spicetify = {
             enable = true;
             spotifyPackage = pkgs.spotify;
 
-            enabledExtensions =
-              (with spicePkgs.extensions; [
+            enabledExtensions = (
+              with spicePkgs.extensions;
+              [
                 adblock
                 adblockify
                 hidePodcasts
                 shuffle
-              ])
-              ++ [
-                {
-                  src = tintedInject;
-                  name = "dendritic-tint.js";
-                }
-              ];
+              ]
+            );
 
             enabledCustomApps = with spicePkgs.apps; [
               lyricsPlus
@@ -50,7 +43,7 @@
             ];
           };
         })
-        (lib.mkIf (cfg.enable && pkgs.stdenv.isDarwin) {
+        (lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isDarwin) {
           home.activation.disableSpotifyUpdates = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             SPOTIFY_UPDATE_DIR=~/Library/Application\ Support/Spotify/PersistentCache/Update
             if ! /usr/bin/stat -f "%Sf" "$SPOTIFY_UPDATE_DIR" 2> /dev/null | grep -q uchg; then
@@ -72,7 +65,7 @@
               [ -f "$1/Contents/MacOS/Spotify" ] && [ ! -e "$1/Spotify.app" ]
             }
             if [ ! -e "$src" ]; then
-              echo "dendritic-appearance: no Spotify.app yet, skip clone"
+              echo "dendritic: no Spotify.app yet, skip clone"
               exit 0
             fi
             $DRY_RUN_CMD mkdir -p "$HOME/.local/state/dendritic"
@@ -91,7 +84,7 @@
                 $DRY_RUN_CMD /bin/mv "$staging" "$dest"
                 $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\nditto-v1\n' "$src_real" > "$marker"
               else
-                echo "dendritic-appearance: Spotify ditto incomplete, leaving previous dest" >&2
+                echo "dendritic: Spotify ditto incomplete, leaving previous dest" >&2
                 $DRY_RUN_CMD rm -rf "$staging"
               fi
             fi

@@ -7,7 +7,7 @@
 # GRUB EFI is the first-class NixOS path that can do all of:
 #   • packaged Stylix wallpaper + palette (same seed as gtkgreet)
 #   • timeout clock + hostname title
-#   • Windows / firmware setup / reboot / shutdown
+#   • firmware setup / reboot / shutdown
 #   • generation rollback via "NixOS - All configurations" + configurationLimit
 #
 # Switching bootloaders does not discard profiles. install-grub.pl rewrites
@@ -29,13 +29,14 @@
     }:
     let
       cfg = config.dendritic.bootTheme;
-      colors = config.lib.stylix.colors;
-      fonts = config.stylix.fonts;
+      palette = import ./_default-palette.nix { inherit lib; };
+      colors = palette.colors;
+      fonts = palette.fonts;
 
       grubTheme = pkgs.callPackage ./pkgs/_dendritic-grub-theme.nix {
         inherit colors fonts;
         hostName = config.networking.hostName;
-        wallpaper = config.stylix.image or null;
+        wallpaper = null;
       };
 
       plymouthTheme = pkgs.callPackage ./pkgs/_dendritic-plymouth-theme.nix {
@@ -53,18 +54,7 @@
       };
 
       extraEntries = lib.concatStringsSep "\n" (
-        [
-          ''
-            menuentry "Windows" --class windows {
-              insmod part_gpt
-              insmod fat
-              insmod chain
-              search --no-floppy --set=root --file /EFI/Microsoft/Boot/bootmgfw.efi
-              chainloader /EFI/Microsoft/Boot/bootmgfw.efi
-            }
-          ''
-        ]
-        ++ lib.optional (config.dendritic.nixinstall.enable or false) ''
+        lib.optional (config.dendritic.nixinstall.enable or false) ''
           menuentry "NixOS Installer (dendritic)" --class gnu-linux {
             insmod fat
             search --no-floppy --set=root --file /EFI/dendritic-installer/bzImage
@@ -91,7 +81,9 @@
     in
     {
       options.dendritic.bootTheme = {
-        enable = lib.mkEnableOption "Stylix-themed GRUB generations menu + silent splash";
+        enable = lib.mkEnableOption "Themed GRUB generations menu + silent splash" // {
+          default = false;
+        };
 
         configurationLimit = lib.mkOption {
           type = lib.types.ints.positive;
@@ -128,12 +120,6 @@
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
           {
-            assertions = [
-              {
-                assertion = config.stylix.enable or false;
-                message = "dendritic.bootTheme requires stylix.enable (palette + wallpaper).";
-              }
-            ];
 
             boot.loader.systemd-boot.enable = lib.mkForce false;
             # Mutual exclusion with efiInstallAsRemovable. Host may set
@@ -161,8 +147,6 @@
               '';
             };
 
-            stylix.targets.grub.enable = lib.mkForce false;
-
             boot.consoleLogLevel = 0;
             boot.initrd.verbose = false;
             boot.kernelParams = [
@@ -180,33 +164,29 @@
 
           (lib.mkIf (cfg.splash == "silent") {
             boot.plymouth.enable = false;
-            stylix.targets.plymouth.enable = lib.mkForce false;
           })
 
           (lib.mkIf (cfg.splash == "bgrt") {
             boot.plymouth.enable = true;
             boot.plymouth.theme = "bgrt";
-            stylix.targets.plymouth.enable = lib.mkForce false;
           })
 
           (lib.mkIf (cfg.splash == "nixos-bgrt") {
             boot.plymouth.enable = true;
             boot.plymouth.theme = "nixos-bgrt";
             boot.plymouth.themePackages = [ pkgs.nixos-bgrt-plymouth ];
-            stylix.targets.plymouth.enable = lib.mkForce false;
           })
 
           (lib.mkIf (cfg.splash == "dendritic") {
             boot.plymouth.enable = true;
             boot.plymouth.theme = "dendritic";
             boot.plymouth.themePackages = [ plymouthTheme ];
-            stylix.targets.plymouth.enable = lib.mkForce false;
           })
 
           (lib.mkIf (cfg.splash == "stylix") {
             boot.plymouth.enable = true;
-            stylix.targets.plymouth.enable = true;
-            stylix.targets.plymouth.logoAnimated = true;
+            boot.plymouth.theme = "dendritic";
+            boot.plymouth.themePackages = [ plymouthTheme ];
           })
         ]
       );

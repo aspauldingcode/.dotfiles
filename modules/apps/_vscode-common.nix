@@ -2,23 +2,13 @@
   pkgs,
   lib,
   config,
-  inputs,
+
   ...
 }:
 let
-  fontName = config.stylix.fonts.monospace.name;
-  appFontSize = config.stylix.fonts.sizes.applications;
-
-  # Stylix's VS Code *extension* theme (themes/stylix.json) does NOT hot-reload
-  # when the store path / symlink flips on specialization switch — VS Code only
-  # re-reads extension themes on window reload. Titlebar already worked because
-  # it lived in workbench.colorCustomizations (settings.json is watched live).
-  #
-  # Mirror the full Stylix palette into settings customizations so light/dark
-  # activation updates Cursor / Antigravity / VS Code without Reload Window.
-  # Docs: https://code.visualstudio.com/api/extension-guides/color-theme
-  stylixTheme = import "${inputs.stylix}/modules/vscode/templates/theme.nix" config.lib.stylix.colors;
-  stylixWorkbenchColors = lib.filterAttrs (_: v: v != null) stylixTheme.colors;
+  palette = import ../_default-palette.nix { inherit lib; };
+  fontName = palette.fonts.monospace.name;
+  appFontSize = palette.fonts.sizes.applications;
 
   modern-pdf-preview = pkgs.vscode-utils.extensionFromVscodeMarketplace {
     publisher = "chocolatedesue";
@@ -63,10 +53,10 @@ in
   # whole home.file attr (not just .force) in mkIf — a force-only stub with no
   # source still registers a target and breaks activation.
   home.file = lib.mkMerge [
-    (lib.mkIf pkgs.stdenv.isDarwin {
+    (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       "${config.home.homeDirectory}/Library/Application Support/Code/User/settings.json".force = true;
     })
-    (lib.mkIf pkgs.stdenv.isLinux {
+    (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       "${config.xdg.configHome}/Code/User/settings.json".force = true;
     })
   ];
@@ -90,14 +80,7 @@ in
       "window.titleBarStyle" = "custom";
       "window.autoDetectColorScheme" = true;
       "window.autoDetectHighContrast" = true;
-      "workbench.colorTheme" = lib.mkForce "Stylix";
-      "workbench.preferredDarkColorTheme" = lib.mkForce "Stylix";
-      "workbench.preferredLightColorTheme" = lib.mkForce "Stylix";
-      # Full palette here (not just titleBar) so specialization flips hot-apply.
-      "workbench.colorCustomizations" = lib.mkForce stylixWorkbenchColors;
-      "editor.tokenColorCustomizations" = lib.mkForce {
-        textMateRules = stylixTheme.tokenColors;
-      };
+
       "editor.fontFamily" = lib.mkForce "'${fontName}', monospace";
       "editor.fontSize" = lib.mkForce appFontSize;
       "editor.fontLigatures" = "'ss01', 'ss02', 'ss03', 'ss04', 'ss05', 'cv01', 'cv02', 'cv03'";

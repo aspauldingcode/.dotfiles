@@ -3,6 +3,7 @@
   rustPlatform,
   pkg-config,
   dbus,
+  sqlite,
   stdenv,
 }:
 rustPlatform.buildRustPackage {
@@ -12,7 +13,7 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [ pkg-config ];
-  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ dbus ];
+  buildInputs = [ sqlite ] ++ lib.optionals stdenv.hostPlatform.isLinux [ dbus ];
 
   meta = {
     description = "Monolithic dendritic CLI + privileged helper";

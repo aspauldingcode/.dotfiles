@@ -18,7 +18,11 @@
       # ── Activation Scripts ──────────────────────────────────────
       # These run during `darwin-rebuild switch` (activated by `nh`).
       system.activationScripts.postActivation.text = ''
-        export PATH="/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+        export PATH="${pkgs.coreutils}/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+        # nix-darwin ends activate with `ln -sfn … /run/current-system` (same shell, after this block).
+        if [[ -e /run/current-system && ! -L /run/current-system ]]; then
+          rm -rf /run/current-system
+        fi
 
         maintenance_tasks() {
           echo "──────────────────────────────────────────────────────────"

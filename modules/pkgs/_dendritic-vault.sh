@@ -64,7 +64,7 @@ sync_vault() {
   local wifi_dir="$home/.config/dendritic/wifi"
   if [[ -d $wifi_dir ]]; then
     mkdir -p "$VAULT/wifi"
-    rsync -a --delete --exclude eduroam --exclude '*.8021x' "$wifi_dir/" "$VAULT/wifi/"
+    rsync -a --delete --exclude '*.8021x' "$wifi_dir/" "$VAULT/wifi/"
     if [[ -f /etc/nixos/.dotfiles/home/wifi-networks.json ]]; then
       cp -f /etc/nixos/.dotfiles/home/wifi-networks.json "$VAULT/wifi/networks.json"
     elif [[ -f /mnt/nixinstall/flake/home/wifi-networks.json ]]; then

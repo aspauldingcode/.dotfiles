@@ -8,7 +8,8 @@
     }:
     let
       cfg = config.dendritic.apps.beeper;
-      colors = config.lib.stylix.colors;
+      palette = import ../_default-palette.nix { inherit lib; };
+      colors = palette.colors;
 
       # Generate the ultimate Beeper CSS
       beeperCSS = ''
@@ -102,8 +103,8 @@
             --color-icon-neutrals-subtle: var(--bg-3);
 
             /* Typography */
-            --font-family: "${config.stylix.fonts.sansSerif.name}", system-ui, -apple-system, BlinkMacSystemFont, Twemoji, "Segoe UI", "Helvetica Neue", sans-serif;
-            --font-family-mono: "${config.stylix.fonts.monospace.name}", monospace;
+            --font-family: "${palette.fonts.sansSerif.name}", system-ui, -apple-system, BlinkMacSystemFont, Twemoji, "Segoe UI", "Helvetica Neue", sans-serif;
+            --font-family-mono: "${palette.fonts.monospace.name}", monospace;
 
             /* Functional Colors mapping */
             --functional-red: #${colors.base08};
@@ -605,7 +606,7 @@
         home.packages = lib.optional (builtins.elem pkgs.stdenv.hostPlatform.system pkgs.beeper.meta.platforms) pkgs.beeper;
 
         home.file =
-          lib.optionalAttrs pkgs.stdenv.isDarwin {
+          lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             # Legacy Beeper path.
             "Library/Application Support/Beeper/custom.css" = {
               text = beeperCSS;
@@ -622,12 +623,12 @@
               force = true;
             };
           }
-          // lib.optionalAttrs pkgs.stdenv.isLinux {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             ".config/Beeper/custom.css".text = beeperCSS;
           };
 
         # ── Beeper Auto-Update Prevention (macOS "uchg" Hard Fix) ──────
-        home.activation.disableBeeperUpdates = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.disableBeeperUpdates = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             BEEPER_UPDATE_PATH="$HOME/Library/Application Support/Beeper/Update"
             BEEPER_SHIPIT_PATH="$HOME/Library/Caches/com.beeper.desktop.ShipIt"

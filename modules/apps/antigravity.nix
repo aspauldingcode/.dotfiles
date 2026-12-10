@@ -14,13 +14,13 @@
       # nixpkgs renamed antigravity → antigravity-ide (2.x). dataFolderName is
       # `.antigravity-ide`; the Darwin bundle is `Antigravity IDE.app`.
       antigravityPkg =
-        if pkgs.stdenv.isDarwin then
+        if pkgs.stdenv.hostPlatform.isDarwin then
           (pkgs.antigravity-ide or pkgs.antigravity)
         else
           (pkgs.antigravity-ide-fhs or pkgs.antigravity-fhs);
 
       enableAgentSoundsScript = pkgs.writeText "antigravity-enable-agent-sounds.py" (
-        builtins.readFile ../../scripts/antigravity-enable-agent-sounds.py
+        builtins.readFile ../pkgs/scripts/antigravity-enable-agent-sounds.py
       );
 
       # Build extension symlinks by reading each extension's directory
@@ -57,7 +57,7 @@
             exec ${lib.getExe antigravityPkg} "$@"
           '')
         ]
-        ++ lib.optionals pkgs.stdenv.isLinux [
+        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
           # Same as Cursor: nixpkgs only ships 1024² into hicolor, which fuzzel
           # skips (no 1024x1024/apps in hicolor's index.theme).
           (pkgs.runCommand "antigravity-hicolor-icons" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
@@ -81,7 +81,7 @@
         # Mirror VS Code settings/extensions so Stylix + editor defaults stay in sync.
         home.file =
           extensionFiles
-          // lib.optionalAttrs pkgs.stdenv.isDarwin {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             "Library/Application Support/Antigravity IDE/User/settings.json" = {
               force = true;
               text = builtins.toJSON sharedSettings;
@@ -92,7 +92,7 @@
               text = builtins.toJSON sharedSettings;
             };
           }
-          // lib.optionalAttrs pkgs.stdenv.isLinux {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             ".antigravity-ide/User/settings.json".text = builtins.toJSON sharedSettings;
             ".config/Antigravity IDE/User/settings.json".text = builtins.toJSON sharedSettings;
             ".config/Antigravity/User/settings.json".text = builtins.toJSON sharedSettings;

@@ -1,39 +1,10 @@
-# Mac App Store — upstream nix-darwin `programs.mas` (PR #1668).
+# Mac App Store — native nix-darwin `programs.mas` (since 26.11).
 #
-# Stable channel still lacks the module + activation hook; we import the
-# module from `inputs.nix-darwin-unstable` (master) and bridge
-# `system.activationScripts.mas` into `extraActivation` so it runs on
-# nix-darwin-26.05. Package comes from nixpkgs-unstable via overlay
-# (`pkgs.mas` → 7.x).
-#
-# Host usage:
+# Hosts set:
 #   programs.mas.enable = true;
-#   programs.mas.packages = {
-#     Xcode = 497799835;
-#     "uBlock Origin Lite" = 6745342698;
-#   };
+#   programs.mas.packages = { Xcode = 497799835; … };
+#
+# Package pin: overlays.nix may still pull a newer `pkgs.mas` from unstable.
+{ ... }:
 {
-  inputs,
-  ...
-}:
-{
-  flake.modules.darwin.dendritic =
-    {
-      lib,
-      config,
-      ...
-    }:
-    {
-      imports = [
-        "${inputs.nix-darwin-unstable}/modules/programs/mas.nix"
-      ];
-
-      # 26.05 activation order has no `mas` slot (master inserts it before
-      # homebrew). Replay the script from extraActivation instead.
-      config = lib.mkIf config.programs.mas.enable {
-        system.activationScripts.extraActivation.text = lib.mkAfter ''
-          ${config.system.activationScripts.mas.text}
-        '';
-      };
-    };
 }

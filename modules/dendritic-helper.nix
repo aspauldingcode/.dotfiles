@@ -130,7 +130,7 @@
         home.packages = [ dendritic ];
 
         # Boot out user agents that still carry pre-rename Labels.
-        home.activation.bootoutLegacyLaunchdLabels = lib.mkIf pkgs.stdenv.isDarwin (
+        home.activation.bootoutLegacyLaunchdLabels = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             uid="$(${pkgs.coreutils}/bin/id -u)"
             domain="gui/$uid"
@@ -145,13 +145,20 @@
               com.aspaulding.dendritic-appearance \
               com.aspaulding.dendritic-wallpaper-daily \
               com.aspaulding.dendritic-avatar \
+              com.aspaulding.dendritic-orbstack \
+              com.aspauldingcode.dendritic-orbstack \
+              com.aspauldingcode.wawona.menubar \
+              com.aspauldingcode.wawona.compositorhost \
+              org.nixos.dendritic-appearance \
+              org.nixos.dendritic-appearance-sync \
+              org.nixos.dendritic-appearance-watch \
+              org.nixos.dendritic-wallpaper-daily \
               com.dendritic.wifi-ensure \
-              com.dendritic.eduroam-ensure \
-              com.dendritic.eduroam-rotate \
               com.dendritic.gpg-preset-from-sops \
               com.dendritic.ghostty-hot-reload
             do
               /bin/launchctl bootout "$domain/$legacy" >/dev/null 2>&1 || true
+              /bin/rm -f "${config.home.homeDirectory}/Library/LaunchAgents/$legacy.plist" >/dev/null 2>&1 || true
             done
           ''
         );
