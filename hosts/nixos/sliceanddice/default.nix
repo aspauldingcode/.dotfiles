@@ -328,6 +328,9 @@
         dendritic.apps.zed.enable = false;
         dendritic.apps.trae.enable = true;
         dendritic.apps.jetbrains.enable = true;
+        # Clang + CMake/Ninja + GNUstep/libobjc2 on PATH so native-systems-lab
+        # (and CLion) work without entering that repo's flake shell.
+        dendritic.apps.nativeSystems.enable = true;
         dendritic.apps.beeper.enable = true;
         dendritic.apps.pass.enable = true;
         dendritic.apps.pass.fingerprint = "80AB4D8EFE29CE2ABD3BD0445C04154FC8950A8B";

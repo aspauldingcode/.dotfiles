@@ -41,7 +41,7 @@
           OBJCFLAGS = "-fobjc-runtime=gnustep-2.2 -fblocks -fconstant-string-class=NSConstantString";
         };
 
-        programs.zsh.initExtra = lib.mkAfter ''
+        programs.zsh.initContent = lib.mkAfter ''
           # GNUstep library/header layout for ObjC without a project-local nix shell.
           if [ -f ${lib.escapeShellArg gnustepSh} ]; then
             # shellcheck disable=SC1090
