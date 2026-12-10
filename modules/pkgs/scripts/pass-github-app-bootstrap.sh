@@ -24,23 +24,23 @@ DEVICE_ONLY=false
 export PASSWORD_STORE_DIR
 
 die() {
-  echo "error: $*" >&2
-  exit 1
+	echo "error: $*" >&2
+	exit 1
 }
 log() { echo "$*"; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1"; }
 
 while [[ $# -gt 0 ]]; do
-  case "$1" in
-  --force) FORCE=true ;;
-  --device) DEVICE_ONLY=true ;;
-  -h | --help)
-    sed -n '2,10p' "$0" | sed 's/^# //; s/^#//'
-    exit 0
-    ;;
-  *) die "unknown arg: $1" ;;
-  esac
-  shift
+	case "$1" in
+	--force) FORCE=true ;;
+	--device) DEVICE_ONLY=true ;;
+	-h | --help)
+		sed -n '2,10p' "$0" | sed 's/^# //; s/^#//'
+		exit 0
+		;;
+	*) die "unknown arg: $1" ;;
+	esac
+	shift
 done
 
 need pass
@@ -50,32 +50,32 @@ need git
 
 pass_get() { pass show "$1" 2>/dev/null | head -n1 | tr -d '[:space:]' || true; }
 pass_put() {
-  printf '%s\n' "$2" | pass insert -e -f "$1" >/dev/null
-  log "pass: wrote $1"
+	printf '%s\n' "$2" | pass insert -e -f "$1" >/dev/null
+	log "pass: wrote $1"
 }
 pass_put_multiline() {
-  # PEM / multiline secrets
-  local path="$1" file="$2"
-  pass insert -m -f "$path" <"$file" >/dev/null
-  log "pass: wrote $path"
+	# PEM / multiline secrets
+	local path="$1" file="$2"
+	pass insert -m -f "$path" <"$file" >/dev/null
+	log "pass: wrote $path"
 }
 
 pass_commit() {
-  git -C "$PASSWORD_STORE_DIR" add -A
-  if git -C "$PASSWORD_STORE_DIR" status --porcelain | grep -q .; then
-    git -C "$PASSWORD_STORE_DIR" -c user.useConfigOnly=true commit -m "$1" >/dev/null 2>&1 ||
-      git -C "$PASSWORD_STORE_DIR" -c user.name="pass-store-sync" \
-        -c user.email="pass-store-sync@localhost" commit -m "$1" >/dev/null
-    git -C "$PASSWORD_STORE_DIR" push >/dev/null 2>&1 || true
-  fi
+	git -C "$PASSWORD_STORE_DIR" add -A
+	if git -C "$PASSWORD_STORE_DIR" status --porcelain | grep -q .; then
+		git -C "$PASSWORD_STORE_DIR" -c user.useConfigOnly=true commit -m "$1" >/dev/null 2>&1 ||
+			git -C "$PASSWORD_STORE_DIR" -c user.name="pass-store-sync" \
+				-c user.email="pass-store-sync@localhost" commit -m "$1" >/dev/null
+		git -C "$PASSWORD_STORE_DIR" push >/dev/null 2>&1 || true
+	fi
 }
 
 write_cache_access() {
-  local access="$1" expires_in="${2:-28800}"
-  local cache_dir="${HOME}/.cache/dendritic"
-  mkdir -p "$cache_dir"
-  umask 077
-  python3 - "$cache_dir/gh-app-token.json" "$access" "$expires_in" <<'PY'
+	local access="$1" expires_in="${2:-28800}"
+	local cache_dir="${HOME}/.cache/dendritic"
+	mkdir -p "$cache_dir"
+	umask 077
+	python3 - "$cache_dir/gh-app-token.json" "$access" "$expires_in" <<'PY'
 import json, sys, time
 path, access, exp_in = sys.argv[1], sys.argv[2], int(sys.argv[3])
 now = int(time.time())
@@ -92,16 +92,16 @@ PY
 }
 
 if $DEVICE_ONLY || { ! $FORCE && [[ -n $(pass_get "$CLIENT_ID_PATH") ]]; }; then
-  if [[ -z $(pass_get "$CLIENT_ID_PATH") ]]; then
-    die "no client_id in pass — run without --device first"
-  fi
-  log "Re-running user auth with existing App credentials…"
-  if command -v github-app-mint-token >/dev/null 2>&1; then
-    github-app-mint-token --device
-  else
-    die "github-app-mint-token not on PATH"
-  fi
-  exit 0
+	if [[ -z $(pass_get "$CLIENT_ID_PATH") ]]; then
+		die "no client_id in pass — run without --device first"
+	fi
+	log "Re-running user auth with existing App credentials…"
+	if command -v github-app-mint-token >/dev/null 2>&1; then
+		github-app-mint-token --device
+	else
+		die "github-app-mint-token not on PATH"
+	fi
+	exit 0
 fi
 
 [[ -f $MANIFEST_PATH ]] || die "missing manifest: $MANIFEST_PATH"
@@ -118,7 +118,7 @@ pem_file="$(mktemp)"
 trap 'rm -f "$out_json" "$pem_file"' EXIT
 
 if ! python3 "$SERVER_PY" >"$out_json"; then
-  die "manifest/OAuth handshake failed (see above)"
+	die "manifest/OAuth handshake failed (see above)"
 fi
 
 client_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["credentials"]["client_id"])' "$out_json")"
@@ -139,13 +139,13 @@ pass_put "$REFRESH_PATH" "$refresh"
 
 python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["credentials"].get("pem") or "", end="")' "$out_json" >"$pem_file"
 if [[ -s $pem_file ]]; then
-  pass_put_multiline "$APP_PEM_PATH" "$pem_file"
+	pass_put_multiline "$APP_PEM_PATH" "$pem_file"
 fi
 
 pass_commit "bootstrap: GitHub App dendritic-cli-auth (manifest)"
 
 if [[ -n $access ]]; then
-  write_cache_access "$access" "$expires_in"
+	write_cache_access "$access" "$expires_in"
 fi
 
 login="$(GH_TOKEN="$access" curl -fsS -H "Authorization: Bearer $access" -H "Accept: application/vnd.github+json" https://api.github.com/user | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' || true)"

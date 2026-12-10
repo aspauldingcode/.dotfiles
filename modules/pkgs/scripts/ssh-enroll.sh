@@ -12,18 +12,18 @@
 set -euo pipefail
 
 die() {
-  echo "fatal: $*" >&2
-  exit 1
+	echo "fatal: $*" >&2
+	exit 1
 }
 
 # Prefer DOTFILES_ROOT (set by flake apps). BASH_SOURCE is a single-file store
 # path under `nix run`, so dirname/.. is NOT the repo root.
 REPO_ROOT="${DOTFILES_ROOT:-}"
 if [[ -z $REPO_ROOT || ! -f $REPO_ROOT/.sops.yaml ]]; then
-  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+	REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 fi
 if [[ -z $REPO_ROOT || ! -f $REPO_ROOT/.sops.yaml ]]; then
-  die "cannot find .dotfiles root (set DOTFILES_ROOT or run from the checkout)"
+	die "cannot find .dotfiles root (set DOTFILES_ROOT or run from the checkout)"
 fi
 cd "$REPO_ROOT"
 
@@ -33,33 +33,33 @@ DO_SOPS=1
 COMMIT=0
 
 while [[ $# -gt 0 ]]; do
-  case "$1" in
-  --name)
-    NAME="${2:-}"
-    shift 2
-    ;;
-  --pubkey)
-    PUBKEY_PATH="${2:-}"
-    shift 2
-    ;;
-  --no-sops)
-    DO_SOPS=0
-    shift
-    ;;
-  --sops)
-    DO_SOPS=1
-    shift
-    ;;
-  --commit)
-    COMMIT=1
-    shift
-    ;;
-  -h | --help)
-    sed -n '1,20p' "$0"
-    exit 0
-    ;;
-  *) die "unknown arg: $1" ;;
-  esac
+	case "$1" in
+	--name)
+		NAME="${2:-}"
+		shift 2
+		;;
+	--pubkey)
+		PUBKEY_PATH="${2:-}"
+		shift 2
+		;;
+	--no-sops)
+		DO_SOPS=0
+		shift
+		;;
+	--sops)
+		DO_SOPS=1
+		shift
+		;;
+	--commit)
+		COMMIT=1
+		shift
+		;;
+	-h | --help)
+		sed -n '1,20p' "$0"
+		exit 0
+		;;
+	*) die "unknown arg: $1" ;;
+	esac
 done
 
 [[ -n $NAME ]] || die "required: --name <host>"
@@ -97,10 +97,10 @@ print(f"updated {path} ({name})")
 PY
 
 if [[ $DO_SOPS -eq 1 ]]; then
-  [[ -f $REPO_ROOT/.sops.yaml ]] || die "missing .sops.yaml"
-  ANCHOR="user_${NAME}"
-  ANCHOR="$(printf '%s' "$ANCHOR" | tr -c 'A-Za-z0-9_' '_')"
-  python3 - "$REPO_ROOT/.sops.yaml" "$ANCHOR" "$AGE_RECIPIENT" <<'PY'
+	[[ -f $REPO_ROOT/.sops.yaml ]] || die "missing .sops.yaml"
+	ANCHOR="user_${NAME}"
+	ANCHOR="$(printf '%s' "$ANCHOR" | tr -c 'A-Za-z0-9_' '_')"
+	python3 - "$REPO_ROOT/.sops.yaml" "$ANCHOR" "$AGE_RECIPIENT" <<'PY'
 import pathlib, re, sys
 
 path, anchor, recip = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -153,11 +153,11 @@ if changed:
 else:
     print("sops: no .sops.yaml changes needed")
 PY
-  bash "$REPO_ROOT/scripts/sops-updatekeys.sh"
-  # Fail closed if the new recipient did not land in secrets.yaml.
-  if ! grep -qF "$AGE_RECIPIENT" "$REPO_ROOT/secrets/secrets.yaml"; then
-    die "sops updatekeys did not wrap secrets/secrets.yaml to $AGE_RECIPIENT (creation_rules missing ref?)"
-  fi
+	bash "$REPO_ROOT/scripts/sops-updatekeys.sh"
+	# Fail closed if the new recipient did not land in secrets.yaml.
+	if ! grep -qF "$AGE_RECIPIENT" "$REPO_ROOT/secrets/secrets.yaml"; then
+		die "sops updatekeys did not wrap secrets/secrets.yaml to $AGE_RECIPIENT (creation_rules missing ref?)"
+	fi
 fi
 
 echo
@@ -165,8 +165,8 @@ echo "Enrolled $NAME"
 echo "  pubkey: $PUBKEY"
 echo "  age:    $AGE_RECIPIENT"
 if [[ $COMMIT -eq 1 ]]; then
-  git add home/ssh-keys.nix .sops.yaml secrets/*.yaml 2>/dev/null || true
-  git commit -m "ssh: enroll $NAME"
+	git add home/ssh-keys.nix .sops.yaml secrets/*.yaml 2>/dev/null || true
+	git commit -m "ssh: enroll $NAME"
 else
-  echo "Commit when ready: git add home/ssh-keys.nix .sops.yaml secrets && git commit"
+	echo "Commit when ready: git add home/ssh-keys.nix .sops.yaml secrets && git commit"
 fi

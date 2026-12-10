@@ -12,8 +12,8 @@ GNUPGHOME="${GNUPGHOME:-$HOME/.gnupg}"
 export PASSWORD_STORE_DIR GNUPGHOME
 
 die() {
-  echo "error: $*" >&2
-  exit 1
+	echo "error: $*" >&2
+	exit 1
 }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"; }
 
@@ -28,9 +28,9 @@ chmod 700 "$GNUPGHOME"
 cd "$DOTFILES_ROOT"
 
 if [[ -f "$PASSWORD_STORE_DIR/.gpg-id" ]] && [[ -s "$PASSWORD_STORE_DIR/.gpg-id" ]]; then
-  echo "pass store already initialized at $PASSWORD_STORE_DIR (.gpg-id present)."
-  echo "Refusing to re-run genesis. Use pass-rotate for key rotation."
-  exit 0
+	echo "pass store already initialized at $PASSWORD_STORE_DIR (.gpg-id present)."
+	echo "Refusing to re-run genesis. Use pass-rotate for key rotation."
+	exit 0
 fi
 
 PASSPHRASE="$(openssl rand -base64 32 | tr -d '\n')"
@@ -61,7 +61,7 @@ FPR="$(gpg --batch --with-colons --list-secret-keys "$GPG_EMAIL" | awk -F: '/^fp
 echo "Fingerprint: $FPR"
 
 gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
-  --armor --export-secret-keys "$FPR" >"$KEY_EXPORT"
+	--armor --export-secret-keys "$FPR" >"$KEY_EXPORT"
 printf '%s' "$PASSPHRASE" >"$PP_FILE"
 
 echo "Writing GPG material into $SOPS_FILE via sops set..."
@@ -76,7 +76,7 @@ sops set "$SOPS_FILE" '["gpg_passphrase_previous"]' '"placeholder"'
 mkdir -p "$PASSWORD_STORE_DIR"
 pass init "$FPR"
 if [[ ! -d "$PASSWORD_STORE_DIR/.git" ]]; then
-  git -C "$PASSWORD_STORE_DIR" init
+	git -C "$PASSWORD_STORE_DIR" init
 fi
 git -C "$PASSWORD_STORE_DIR" config user.name "$GPG_NAME"
 git -C "$PASSWORD_STORE_DIR" config user.email "$GPG_EMAIL"
